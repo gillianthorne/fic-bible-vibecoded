@@ -2218,6 +2218,7 @@ select.edit-note-status-fixed {
 }
 
 .editor-beats .beat {
+  position: relative;
   padding: 6px 6px;
   gap: 6px;
 }
@@ -2226,8 +2227,22 @@ select.edit-note-status-fixed {
   border-top: 1px solid var(--rule);
 }
 
+/* No room for a column of tools: they float over the beat's top-right
+   corner, shown on hover or when one has focus. */
 .editor-beats .beat-tools {
-  flex-direction: column;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 1px;
+  border-radius: 4px;
+  background: var(--paper-sunk);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  opacity: 0;
+}
+
+.editor-beats .beat:hover .beat-tools,
+.editor-beats .beat-tools:focus-within {
+  opacity: 1;
 }
 
 .editor-beats .edit-field input,
