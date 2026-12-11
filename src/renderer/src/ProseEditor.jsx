@@ -6,20 +6,23 @@ import { number } from './labels.jsx'
 import { commands, createProseEditor, goToParagraph, setNoteCounts } from './proseEditor.js'
 import { countProse } from '../../main/prose.js'
 import { NoteParagraph, NotePopup, NoteStatus, openCount, statusCounts } from './EditNotes.jsx'
+import BeatList from './Beats.jsx'
 
-// Moves the cursor to a note's paragraph, then makes sure that line isn't
-// hidden under what's pinned at the top of the pane: the toolbar, and the
-// notes panel too when it sits above the text (a narrow editor) rather
-// than beside it. Measured after CodeMirror has scrolled, once the pinned
-// pieces have settled where they stick.
-function jumpToNote(view, paragraph, panel) {
+// Moves the cursor to a note's or beat's paragraph, then makes sure that
+// line isn't hidden under what's pinned at the top of the pane: the
+// toolbar, and the panels too when they sit above the text (a narrow
+// editor) rather than beside it. `from` is the clicked element, inside the
+// panels. Measured after CodeMirror has scrolled, once the pinned pieces
+// have settled where they stick.
+function jumpToParagraph(view, paragraph, from) {
   if (!goToParagraph(view, paragraph)) return
+  const side = from.closest('.editor-side')
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       const pane = document.querySelector('.main-pane')
       const line = view.coordsAtPos(view.state.selection.main.head)
-      const stacked = getComputedStyle(panel).order === '-1'
-      const cover = stacked ? panel : document.querySelector('.editor-bar')
+      const stacked = side && getComputedStyle(side).order === '-1'
+      const cover = stacked ? side : document.querySelector('.editor-bar')
       if (!pane || !line || !cover) return
       const hidden = cover.getBoundingClientRect().bottom + 16 - line.top
       if (hidden > 0) pane.scrollBy(0, -hidden)
@@ -55,9 +58,7 @@ function NotesPanel({ result, onChanged, viewRef, paragraphs }) {
                 className="editor-note-jump"
                 title={`Go to paragraph ${note.paragraph}`}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) =>
-                  viewRef.current && jumpToNote(viewRef.current, note.paragraph, e.currentTarget.closest('.editor-notes'))
-                }
+                onClick={(e) => viewRef.current && jumpToParagraph(viewRef.current, note.paragraph, e.currentTarget)}
               >
                 <span className="editor-note-meta">
                   <NoteParagraph value={note.paragraph} paragraphs={paragraphs} />
@@ -157,6 +158,54 @@ export function Toolbar({ viewRef }) {
   )
 }
 
+// The scene's beats beside the editor, below the edit notes (spec: Scene
+// prose editor): the same list as on Scene detail, every change saved
+// straight away as a database row, so none is an unsaved change. A beat's
+// paragraph reference is checked against the text as it is now, and
+// clicking a beat that has one moves the cursor there. Starts open.
+function BeatsPanel({ sceneId, kinds, viewRef, paragraphs, onChanged }) {
+  const [version, setVersion] = useState(0)
+  const result = useQuery(() => window.ficBible.sceneDetail(sceneId), sceneId, version)
+  const [collapsed, setCollapsed] = useState(false)
+  const changed = () => {
+    setVersion((v) => v + 1)
+    onChanged()
+  }
+
+  let body
+  if (result.loading) body = <p className="muted">Loading…</p>
+  else if (result.ok === false) body = <QueryError what="the beats" error={result.error} />
+  else if (result.data === null) body = <p className="muted">Scene not found.</p>
+  else
+    body = (
+      <BeatList
+        scene={{ ...result.data, paragraphs }}
+        kinds={kinds}
+        onChanged={changed}
+        onJump={(paragraph, from) => viewRef.current && jumpToParagraph(viewRef.current, paragraph, from)}
+      />
+    )
+
+  const count = result.ok && result.data ? result.data.beats.length : 0
+  return (
+    <aside className={`editor-beats${collapsed ? ' editor-notes-collapsed' : ''}`} aria-label="Beats">
+      <h2>
+        <button
+          type="button"
+          className="editor-notes-heading"
+          aria-expanded={!collapsed}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          <span aria-hidden="true">{collapsed ? '▸' : '▾'}</span> Beats
+          {count ? <span className="beat-count muted">{count}</span> : null}
+        </button>
+      </h2>
+      {!collapsed && body}
+    </aside>
+  )
+}
+
 function Editor({ scene, onBack, onDirtyChange, onSaved }) {
   const host = useRef(null)
   const viewRef = useRef(null)
@@ -198,7 +247,9 @@ function Editor({ scene, onBack, onDirtyChange, onSaved }) {
   const [notesVersion, setNotesVersion] = useState(0)
   const notes = useQuery(() => window.ficBible.editNotes(scene.id), scene.id, notesVersion)
   const notesChanged = () => setNotesVersion((v) => v + 1)
-  const { editKinds } = useSuggestions(notesVersion)
+  // Beat kinds too: a beat saved with a new kind offers it next time.
+  const [beatsVersion, setBeatsVersion] = useState(0)
+  const { editKinds, kinds } = useSuggestions(`${notesVersion}-${beatsVersion}`)
   const [popup, setPopup] = useState(null) // { paragraph, top, left } | null
   const layout = useRef(null)
   const closePopup = useCallback(() => setPopup(null), [])
@@ -306,7 +357,16 @@ function Editor({ scene, onBack, onDirtyChange, onSaved }) {
 
       <div className="editor-layout" ref={layout}>
         <div className="editor-host" ref={host} title={scene.path} />
-        <NotesPanel result={notes} onChanged={notesChanged} viewRef={viewRef} paragraphs={counts.paragraphs} />
+        <div className="editor-side">
+          <NotesPanel result={notes} onChanged={notesChanged} viewRef={viewRef} paragraphs={counts.paragraphs} />
+          <BeatsPanel
+            sceneId={scene.id}
+            kinds={kinds}
+            viewRef={viewRef}
+            paragraphs={counts.paragraphs}
+            onChanged={() => setBeatsVersion((v) => v + 1)}
+          />
+        </div>
         {popup && (
           <NotePopup
             key={`${popup.paragraph}-${popup.adding}`}

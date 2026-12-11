@@ -299,9 +299,9 @@ body {
   --sheet-width: 860px;
 }
 
-/* The prose editor widens to make room for its edit notes panel. */
+/* The prose editor widens to make room for its notes and beats panels. */
 .main-pane:has(> .sheet-prose .editor-notes) {
-  --sheet-width: 1160px;
+  --sheet-width: 1190px;
 }
 
 .main-pane:has(> .sheet-lines) {
@@ -2061,22 +2061,30 @@ select.edit-note-status-fixed {
   line-height: 1.4;
 }
 
-/* Prose editor: the scene's edit notes in a panel beside the text,
-   staying in view as the text scrolls. The page widens to make room.
-   In a narrow window the panel sits above the text instead. */
+/* Prose editor: the scene's edit notes and beats in panels beside the
+   text, one above the other, staying in view as the text scrolls. The
+   page widens to make room. In a narrow window they sit above the text
+   instead. */
 
 .editor-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 28px;
   align-items: start;
 }
 
-.editor-notes {
+.editor-side {
   position: sticky;
   top: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   max-height: calc(100vh - 140px);
   overflow-y: auto;
+}
+
+.editor-notes,
+.editor-beats {
   padding: 12px 14px;
   border: 1px solid var(--rule);
   border-radius: 6px;
@@ -2086,7 +2094,8 @@ select.edit-note-status-fixed {
   line-height: 1.4;
 }
 
-.editor-notes h2 {
+.editor-notes h2,
+.editor-beats h2 {
   margin: 0 0 8px;
   font-size: 15px;
 }
@@ -2180,15 +2189,76 @@ select.edit-note-status-fixed {
     gap: 12px;
   }
 
-  .editor-notes {
+  .editor-side {
     top: 58px;
     z-index: 1;
     order: -1;
-    max-height: 30vh;
+    max-height: 40vh;
     margin-left: var(--prose-gutter);
+    gap: 8px;
+  }
+
+  .editor-notes,
+  .editor-beats {
     padding: 8px 12px;
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.08);
   }
+}
+
+/* The beats panel: Scene detail's beat list, tightened for the column. */
+
+.editor-beats .beat-count {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.editor-beats .beats {
+  margin: 0;
+}
+
+.editor-beats .beat {
+  padding: 6px 6px;
+  gap: 6px;
+}
+
+.editor-beats .beat:first-child {
+  border-top: 1px solid var(--rule);
+}
+
+.editor-beats .beat-tools {
+  flex-direction: column;
+}
+
+.editor-beats .edit-field input,
+.editor-beats .edit-field textarea {
+  max-width: 100%;
+}
+
+.beat-text {
+  display: block;
+}
+
+.beat-content {
+  display: block;
+}
+
+.beat-jump {
+  width: 100%;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.beat-jump:hover,
+.beat-jump:focus-visible {
+  background: var(--paper-shade);
 }
 
 .editor-note:not(.edit-note-open) .editor-note-jump {
