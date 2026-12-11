@@ -87,6 +87,8 @@ A toolbar formats the selection: bold, italic, strikethrough, heading, blockquot
 
 Paragraphs with edit notes show the same status badges in the margin, just before their number, as in the viewer. Clicking them opens the paragraph's notes beside it, where each can have its status set or be edited in full, and a new one added. Clicking a paragraph number opens the same, ready to add a note at that paragraph, numbered as the text is at that moment. Beside the editor, a panel lists the scene's edit notes in paragraph order; it always starts collapsed, for every scene. Clicking one moves the cursor to its paragraph. Each note's status can be set from the panel (open, fixed, ignored, cut), and the change is saved straight away, separately from the prose: it is a database row, not part of the file, so it neither needs Save nor counts as an unsaved change.
 
+Beside the editor, a second panel lists the scene's beats in order, editable as on Scene detail: add, edit, reorder, change kind or status, set the paragraph reference, delete. It starts open. A beat's paragraph reference is checked against the text as it is at that moment, and clicking a beat that has one moves the cursor to that paragraph. Beat changes are database rows and save straight away; they neither need Save nor count as unsaved changes.
+
 Saving is explicit, with a Save button or Ctrl-S. There is no autosave. Leaving the editor, or closing the app, with unsaved changes asks first. The chapter read view stays read-only.
 
 ### 5. Work overview (main pane)
