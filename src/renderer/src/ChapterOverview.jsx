@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from './useQuery.js'
 import { QueryError } from './QueryError.jsx'
 import ExportButtons from './ExportButtons.jsx'
+import ImportChapter from './ImportChapter.jsx'
 import { number, Status, Wordcount } from './labels.jsx'
 import {
   CHAPTER_STATUSES,
@@ -187,7 +188,7 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
       />
 
       {scenes.length === 0 ? (
-        <p className="muted">No scenes in this chapter.</p>
+        <ImportChapter key={`import-${chapter.id}`} chapterId={chapter.id} onImported={onChanged} />
       ) : (
         <div className="table-scroll">
           <table>
