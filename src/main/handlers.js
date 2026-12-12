@@ -12,6 +12,7 @@ import {
 } from './queries.js'
 import { checkLink } from './links.js'
 import { buildChapterExport, writeExport } from './export.js'
+import { importChapter } from './chapter-import.js'
 import { search } from './search.js'
 import {
   createLine,
@@ -108,8 +109,26 @@ function requireId(value, name) {
 // `exporter` is the save dialog for exports, injected the same way:
 // { chooseFile(defaultName, format) -> Promise<absolute path | null if
 // cancelled> }. null means exports can't be saved.
-export function createHandlers(open, library = null, links = null, exporter = null) {
+//
+// `importer` is the open dialog for chapter imports, injected the same
+// way: { chooseFile() -> Promise<absolute path | null if cancelled> }.
+// null means chapters can't be imported.
+export function createHandlers(open, library = null, links = null, exporter = null, importer = null) {
   return {
+    // A markdown file the author picks, split at ~*~ lines into new scene
+    // files in an empty chapter. data is the number of scenes created, or
+    // null if they cancelled. The picked file is only read
+    // (chapter-import.js).
+    'chapter:import': (chapterId) =>
+      respondAsync(async () => {
+        const id = requireId(chapterId, 'chapterId')
+        if (!importer) throw new Error('Chapters can’t be imported here.')
+        const file = await importer.chooseFile()
+        if (!file) return null
+        const { db, libraryRoot } = open()
+        return importChapter(db, libraryRoot, id, file)
+      }),
+
     // A whole chapter to a new .html or .md file the author picks. data is
     // the path written, or null if they cancelled or the chapter doesn't
     // exist. Never writes over a file or inside the library (export.js).

@@ -161,7 +161,23 @@ const exporter = {
   }
 }
 
-for (const [channel, handler] of Object.entries(createHandlers(openLibrary, library, links, exporter))) {
+// The open dialog for chapter imports, starting in Downloads. Not offered
+// with a test library, whose database is read-only.
+const importer = testLibraryEnv
+  ? null
+  : {
+      chooseFile: async () => {
+        const result = await dialog.showOpenDialog(BrowserWindow.getFocusedWindow(), {
+          title: 'Import chapter',
+          defaultPath: app.getPath('downloads'),
+          properties: ['openFile'],
+          filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }]
+        })
+        return result.canceled ? null : result.filePaths[0] ?? null
+      }
+    }
+
+for (const [channel, handler] of Object.entries(createHandlers(openLibrary, library, links, exporter, importer))) {
   ipcMain.handle(channel, (_event, ...args) => handler(...args))
 }
 

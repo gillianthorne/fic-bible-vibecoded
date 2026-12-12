@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('ficBible', {
   saveScene: (sceneId, text, baseHash) => ipcRenderer.invoke('scene:save', sceneId, text, baseHash),
   chapterProse: (chapterId) => ipcRenderer.invoke('chapter:prose', chapterId),
   exportChapter: (chapterId, format) => ipcRenderer.invoke('chapter:export', chapterId, format),
+  importChapter: (chapterId) => ipcRenderer.invoke('chapter:import', chapterId),
   createBeat: (sceneId, fields) => ipcRenderer.invoke('beat:create', sceneId, fields),
   updateBeat: (beatId, patch) => ipcRenderer.invoke('beat:update', beatId, patch),
   moveBeat: (beatId, direction) => ipcRenderer.invoke('beat:move', beatId, direction),
