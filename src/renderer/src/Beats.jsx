@@ -18,6 +18,9 @@ import {
 // reorder, change kind or status, set or clear the paragraph reference,
 // delete. Every change is saved straight away and then onChanged() makes
 // the screen read the scene again, so what's shown is what's stored.
+// Also used beside the prose editor (spec: Scene prose editor), which
+// passes onJump(paragraph): a beat with a paragraph reference is then a
+// button that moves the editor's cursor there.
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -29,6 +32,34 @@ function ParagraphRef({ value, paragraphs }) {
       ¶ {value}
       {outside && <span className="file-error"> (file has {plural(paragraphs, 'paragraph')})</span>}
     </span>
+  )
+}
+
+// The beat's kind, status, paragraph reference and text. With onJump and
+// a paragraph reference, it's a button that goes to that paragraph; the
+// mousedown is held back so the editor keeps its selection until then.
+function BeatText({ beat, paragraphs, onJump }) {
+  const text = (
+    <>
+      <span className="beat-meta">
+        <span className="beat-kind">{beat.kind}</span>
+        <span className="beat-status">{beat.status}</span>
+        <ParagraphRef value={beat.paragraphRef} paragraphs={paragraphs} />
+      </span>
+      <span className="beat-content">{beat.content}</span>
+    </>
+  )
+  if (!onJump || beat.paragraphRef === null) return <div className="beat-text">{text}</div>
+  return (
+    <button
+      type="button"
+      className="beat-text beat-jump"
+      title={`Go to paragraph ${beat.paragraphRef}`}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => onJump(beat.paragraphRef, e.currentTarget)}
+    >
+      {text}
+    </button>
   )
 }
 
@@ -62,7 +93,7 @@ function BeatForm({ initial, kinds, paragraphs, busy, error, onSubmit, onCancel,
   )
 }
 
-function Beat({ beat, index, count, paragraphs, kinds, onChanged }) {
+function Beat({ beat, index, count, paragraphs, kinds, onChanged, onJump }) {
   const [mode, setMode] = useState('view') // 'view' | 'edit' | 'confirm-delete'
   const { busy, error, save, clearError } = useSave()
   const done = () => {
@@ -94,12 +125,7 @@ function Beat({ beat, index, count, paragraphs, kinds, onChanged }) {
     <li className={`beat beat-${beat.status.replace(/\s+/g, '-')}`}>
       <span className="beat-marker" aria-hidden="true" />
       <div className="beat-body">
-        <div className="beat-meta">
-          <span className="beat-kind">{beat.kind}</span>
-          <span className="beat-status">{beat.status}</span>
-          <ParagraphRef value={beat.paragraphRef} paragraphs={paragraphs} />
-        </div>
-        <p className="beat-content">{beat.content}</p>
+        <BeatText beat={beat} paragraphs={paragraphs} onJump={onJump} />
         {mode === 'confirm-delete' && (
           <div className="beat-confirm" role="alert">
             <span>Delete this beat? This can’t be undone.</span>
@@ -182,7 +208,7 @@ function AddBeat({ sceneId, kinds, paragraphs, onChanged }) {
   )
 }
 
-export default function BeatList({ scene, kinds, onChanged }) {
+export default function BeatList({ scene, kinds, onChanged, onJump }) {
   return (
     <>
       {scene.beats.length > 0 && (
@@ -196,6 +222,7 @@ export default function BeatList({ scene, kinds, onChanged }) {
               paragraphs={scene.paragraphs}
               kinds={kinds}
               onChanged={onChanged}
+              onJump={onJump}
             />
           ))}
         </ol>
