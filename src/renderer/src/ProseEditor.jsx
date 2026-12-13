@@ -163,6 +163,16 @@ export function Toolbar({ viewRef }) {
 // straight away as a database row, so none is an unsaved change. A beat's
 // paragraph reference is checked against the text as it is now, and
 // clicking a beat that has one moves the cursor there. Starts open.
+// The scene's expected words, shown only: it is set on Scene detail.
+function ExpectedBox({ value }) {
+  return (
+    <section className="editor-expected" aria-label="Expected words">
+      <h2>Expected words</h2>
+      {value === null ? <p className="muted">Not set</p> : <p className="editor-expected-value">{number(value)}</p>}
+    </section>
+  )
+}
+
 function BeatsPanel({ sceneId, kinds, viewRef, paragraphs, onChanged }) {
   const [version, setVersion] = useState(0)
   const result = useQuery(() => window.ficBible.sceneDetail(sceneId), sceneId, version)
@@ -332,6 +342,7 @@ function Editor({ scene, onBack, onDirtyChange, onSaved }) {
         <h1>{scene.title}</h1>
         <p className="muted">
           {count(counts.paragraphs, 'paragraph')} · {count(counts.words, 'word')}
+          {scene.expectedWords !== null && <> · {number(scene.expectedWords)} expected</>}
         </p>
       </header>
 
@@ -358,6 +369,7 @@ function Editor({ scene, onBack, onDirtyChange, onSaved }) {
       <div className="editor-layout" ref={layout}>
         <div className="editor-host" ref={host} title={scene.path} />
         <div className="editor-side">
+          <ExpectedBox value={scene.expectedWords} />
           <NotesPanel result={notes} onChanged={notesChanged} viewRef={viewRef} paragraphs={counts.paragraphs} />
           <BeatsPanel
             sceneId={scene.id}
