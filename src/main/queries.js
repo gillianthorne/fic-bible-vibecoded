@@ -226,7 +226,7 @@ export function editNotes(db, sceneId) {
 export function sceneProse(db, libraryRoot, sceneId) {
   const scene = db
     .prepare(
-      `SELECT s.id, s.title, s.filename, s.expected_words AS expectedWords,
+      `SELECT s.id, s.title, s.filename,
               c.id AS chapterId, c.number AS chapterNumber, c.title AS chapterTitle, c.folder AS chapterFolder,
               w.id AS workId, w.title AS workTitle, w.folder AS workFolder
        FROM scenes s
@@ -242,7 +242,6 @@ export function sceneProse(db, libraryRoot, sceneId) {
   return {
     id: scene.id,
     title: scene.title,
-    expectedWords: scene.expectedWords,
     chapter: { id: scene.chapterId, number: scene.chapterNumber, title: scene.chapterTitle },
     work: { id: scene.workId, title: scene.workTitle },
     ...readProse(scenePath(libraryRoot, scene.workFolder, scene.chapterFolder, scene.filename)),
