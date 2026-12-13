@@ -111,8 +111,8 @@ function generate(db, root, created) {
      VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
   const insertScene = db.prepare(
-    `INSERT INTO scenes (chapter_id, position, title, filename, pov, status)
-     VALUES (?, ?, ?, ?, ?, ?)`
+    `INSERT INTO scenes (chapter_id, position, title, filename, pov, status, expected_words)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
   )
   const insertBeat = db.prepare(
     `INSERT INTO beats (scene_id, position, kind, content, status, paragraph_ref)
@@ -168,7 +168,10 @@ function generate(db, root, created) {
           title = data.LONG_SCENE_TITLE
           summary.edgeCases.longSceneTitle = where
         }
-        const sceneId = insertScene.run(chapterId, position, title, filename, pov, status).lastInsertRowid
+        // Odd positions get an expected count and even ones none, so a
+        // chapter's sum covers only some of its scenes.
+        const expected = position % 2 === 1 ? 1000 + 250 * position : null
+        const sceneId = insertScene.run(chapterId, position, title, filename, pov, status, expected).lastInsertRowid
         summary.scenes++
 
         if (special === 'no-beats') {

@@ -49,7 +49,7 @@ A work can be hidden (v2), for test works or ones set aside without deleting the
 
 ### 2. Scene detail (main pane)
 
-The primary working view. Shows the scene's own fields — title, POV, status, position, wordcount — and its beats beneath them, in order.
+The primary working view. Shows the scene's own fields — title, POV, status, position, wordcount, expected words (v2) — and its beats beneath them, in order.
 
 Beats are editable in place: add, edit, reorder, change kind or status, set or clear the paragraph reference. `kind` and `pov` inputs offer previously-used values as you type. The beat list makes planned-versus-landed visible, so the view answers "what is this scene still missing?"
 
@@ -59,7 +59,7 @@ Below the beats, the scene's edit notes (v2) as a table: paragraph, kind, note, 
 
 ### 3. Chapter overview (main pane)
 
-Every scene in the chapter as a table: position, title, POV, status, wordcount, and a count of its beats by status. Chapter wordcount as a total. This is the view that replaces reading across spreadsheet rows — the shape of the chapter should be readable without clicking into anything.
+Every scene in the chapter as a table: position, title, POV, status, wordcount, expected words (v2), and a count of its beats by status. Chapter wordcount and expected words as totals. This is the view that replaces reading across spreadsheet rows — the shape of the chapter should be readable without clicking into anything.
 
 The chapter's notes are shown and editable here.
 
@@ -81,7 +81,7 @@ Previous and next links move through the work's scenes in reading order, across 
 
 Edits one scene's markdown file. It is a separate screen from the viewer, so reading a scene never risks changing it.
 
-The editor shows the markdown source, with its markers (`**`, `*`, `#`, `>`) left visible, and styles the text as it would read: bold text is bold, italic text is italic, headings are larger. Paragraph numbers, counted exactly as the viewer counts them, are shown in the margin, and the scene's paragraph count and wordcount update as you type.
+The editor shows the markdown source, with its markers (`**`, `*`, `#`, `>`) left visible, and styles the text as it would read: bold text is bold, italic text is italic, headings are larger. Paragraph numbers, counted exactly as the viewer counts them, are shown in the margin, and the scene's paragraph count and wordcount update as you type, with its expected words (v2) beside them when set.
 
 A toolbar formats the selection: bold, italic, strikethrough, heading, blockquote, bulleted and numbered list, and a scene break. Bold and italic also have Ctrl-B and Ctrl-I (Cmd on a Mac). Each toggles: applied to text that already has it, it takes it off. Typing the markdown by hand works the same as using the buttons. No images.
 
@@ -89,11 +89,13 @@ Paragraphs with edit notes show the same status badges in the margin, just befor
 
 Beside the editor, a second panel lists the scene's beats in order, editable as on Scene detail: add, edit, reorder, change kind or status, set the paragraph reference, delete. It starts open. A beat's paragraph reference is checked against the text as it is at that moment, and clicking a beat that has one moves the cursor to that paragraph. Beat changes are database rows and save straight away; they neither need Save nor count as unsaved changes.
 
+Above the two panels, a small box shows the scene's wordcount, updating as you type, and its expected words, or that none is set, side by side. Nothing is worked out from the two, such as words left or a percentage: the pair is for judging proportion, not a goal to count down. Expected words are only shown here; they are set on Scene detail.
+
 Saving is explicit, with a Save button or Ctrl-S. There is no autosave. Leaving the editor, or closing the app, with unsaved changes asks first. The chapter read view stays read-only.
 
 ### 5. Work overview (main pane)
 
-The work's home page. At the top: the title, a link to the work page if one is set, its fandom and ship (or gen), and the work's total wordcount. Below that, the work's notes. Then every chapter as a simple table: number, title, wordcount, status, and the chapter link if one is set. Clicking a chapter opens its chapter overview.
+The work's home page. At the top: the title, a link to the work page if one is set, its fandom and ship (or gen), and the work's total wordcount, with its expected words (v2) beside it. Below that, the work's notes. Then every chapter as a simple table: number, title, wordcount, expected words (v2), status, and the chapter link if one is set. Clicking a chapter opens its chapter overview.
 
 ### 6. Home page (main pane)
 
@@ -234,6 +236,7 @@ Four tables in a straight chain: a work has chapters, a chapter has scenes, a sc
 | scenes | pov | Free text, suggestion-sourced |
 | scenes | status | Fixed vocabulary — see below |
 | scenes | notes | Free text: e.g. where a scene's workskin CSS, HTML or images live |
+| scenes | expected_words | Whole number, 1 or more; null until set. The author's target, typed in, not counted (v2) |
 | beats | scene_id | FK to scenes |
 | beats | position | Ordered within the scene |
 | beats | kind | Free text, suggestion-sourced |
@@ -320,6 +323,8 @@ References into prose are **scene plus paragraph number**, not line numbers. Lin
 - Scene wordcount is read from its file
 - Chapter wordcount is the sum of its scenes
 - Work wordcount is the sum of its chapters
+
+A scene's expected words is not a wordcount: it is a target the author types, so it is stored like any other field. A chapter's expected words is the sum of its scenes' that are set, and a work's the sum of its chapters', computed at read time and never stored; one with none set shows none.
 
 This is a deliberate rejection of a stored, trigger-maintained column. Wordcounts originate in files, not in database writes, so no database trigger can ever learn that a scene file grew by 400 words. A stored column would require a scan step and would be stale between scans; a computed value cannot be wrong.
 

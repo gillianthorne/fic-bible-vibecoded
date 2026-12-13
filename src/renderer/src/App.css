@@ -2083,6 +2083,7 @@ select.edit-note-status-fixed {
   overflow-y: auto;
 }
 
+.editor-expected,
 .editor-notes,
 .editor-beats {
   padding: 12px 14px;
@@ -2094,10 +2095,31 @@ select.edit-note-status-fixed {
   line-height: 1.4;
 }
 
+.editor-expected h2,
 .editor-notes h2,
 .editor-beats h2 {
   margin: 0 0 8px;
   font-size: 15px;
+}
+
+.editor-expected dl {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.editor-expected dt {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.editor-expected dd {
+  margin: 0;
+}
+
+.editor-expected-value {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 
 .editor-notes .prose-note-count {
@@ -2198,6 +2220,7 @@ select.edit-note-status-fixed {
     gap: 8px;
   }
 
+  .editor-expected,
   .editor-notes,
   .editor-beats {
     padding: 8px 12px;
