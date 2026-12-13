@@ -287,6 +287,7 @@ const SCENE_FIELDS = {
   pov: ['pov', (v, l) => line(v, l, { allowBlank: true }), 'POV'],
   status: ['status', (v, l) => oneOf(v, SCENE_STATUSES, l), 'Status'],
   position: ['position', positiveInt, 'Position'],
+  expectedWords: ['expected_words', nullable(positiveInt), 'Expected words'],
   notes: ['notes', optionalText, 'Notes']
 }
 

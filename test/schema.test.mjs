@@ -40,7 +40,10 @@ test('creates exactly the spec tables, with no wordcount column', () => {
   ])
   for (const t of tables) {
     const cols = db.prepare(`SELECT name FROM pragma_table_info(?)`).pluck().all(t)
-    assert.ok(!cols.some((c) => /word/i.test(c)), `${t} has a wordcount-like column`)
+    // scenes.expected_words is a target the author types, not a count of
+    // the file (docs/spec.md, Derived values), so it is the one exception.
+    const counted = cols.filter((c) => !(t === 'scenes' && c === 'expected_words'))
+    assert.ok(!counted.some((c) => /word/i.test(c)), `${t} has a wordcount-like column`)
   }
 })
 
@@ -127,6 +130,7 @@ test('only the spec-nullable columns accept NULL', () => {
     'lines.chapter_id',
     'lines.notes',
     'lines.scene_id',
+    'scenes.expected_words',
     'scenes.notes',
     'timeline_events.chapter_id',
     'timeline_events.notes',

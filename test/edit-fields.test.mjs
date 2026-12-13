@@ -7,6 +7,7 @@ import { openSqlite } from '../src/main/sqlite.js'
 import { migrate } from '../src/main/migrate.js'
 import { createHandlers } from '../src/main/handlers.js'
 import { updateChapter, updateScene, updateWork } from '../src/main/edit.js'
+import { chapterOverview, sceneDetail, workOverview } from '../src/main/queries.js'
 
 const MIGRATIONS = fileURLToPath(new URL('../migrations', import.meta.url))
 
@@ -29,7 +30,7 @@ test('updateScene edits title, POV, status and position; never filename', () => 
   const db = setup()
   updateScene(db, 1, { title: '  New title ', pov: ' Mara ', status: 'drafted', position: 5 })
   assert.deepEqual(row(db, 'scenes', 1), {
-    id: 1, chapter_id: 1, position: 5, title: 'New title', filename: '01-s1.md', pov: 'Mara', status: 'drafted', notes: null
+    id: 1, chapter_id: 1, position: 5, title: 'New title', filename: '01-s1.md', pov: 'Mara', status: 'drafted', notes: null, expected_words: null
   })
   updateScene(db, 1, { pov: '' })
   assert.equal(row(db, 'scenes', 1).pov, '')
@@ -45,6 +46,38 @@ test('a scene position used by a sibling is refused; other chapters do not count
   updateScene(db, 3, { position: 2 })
   updateScene(db, 1, { position: 1 })
   assert.equal(row(db, 'scenes', 3).position, 2)
+})
+
+test('a scene’s expected words is a whole number, 1 or more; null clears it', () => {
+  const db = setup()
+  updateScene(db, 1, { expectedWords: 1500 })
+  assert.equal(row(db, 'scenes', 1).expected_words, 1500)
+  assert.throws(() => updateScene(db, 1, { expectedWords: 0 }), /Expected words must be a whole number, 1 or more/)
+  assert.throws(() => updateScene(db, 1, { expectedWords: 2.5 }), /Expected words must be a whole number/)
+  assert.throws(() => updateScene(db, 1, { expectedWords: '900' }), /Expected words must be a whole number/)
+  updateScene(db, 1, { expectedWords: null })
+  assert.equal(row(db, 'scenes', 1).expected_words, null)
+})
+
+test('a chapter’s expected words is the sum of its scenes’ that are set, a work’s of its chapters’, or null', () => {
+  const db = setup()
+  const root = 'no-such-library' // files are missing; only the sums matter here
+  assert.equal(chapterOverview(db, root, 1).expectedWords, null)
+  assert.equal(workOverview(db, root, 1).chapters[0].expectedWords, null)
+  assert.equal(workOverview(db, root, 1).expectedWords, null)
+  updateScene(db, 1, { expectedWords: 1200 })
+  assert.equal(sceneDetail(db, root, 1).expectedWords, 1200)
+  assert.equal(chapterOverview(db, root, 1).expectedWords, 1200)
+  assert.equal(chapterOverview(db, root, 1).scenes[1].expectedWords, null)
+  updateScene(db, 2, { expectedWords: 800 })
+  assert.equal(chapterOverview(db, root, 1).expectedWords, 2000)
+  updateScene(db, 3, { expectedWords: 50 })
+  assert.deepEqual(
+    workOverview(db, root, 1).chapters.map((ch) => [ch.number, ch.expectedWords]),
+    [[1, 2000], [2, 50]]
+  )
+  assert.equal(workOverview(db, root, 1).expectedWords, 2050)
+  assert.equal(workOverview(db, root, 2).expectedWords, null, 'other works don’t count')
 })
 
 test('updateChapter edits number, title, status, posted date and link; never folder', () => {

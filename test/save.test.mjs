@@ -58,6 +58,9 @@ test('opens, saves, and saves again with the new hash', () => {
   const opened = open(s)
   assert.equal(opened.text, '')
   assert.equal(opened.fileError, null)
+  assert.equal(opened.expectedWords, null)
+  s.db.prepare('UPDATE scenes SET expected_words = 1800 WHERE id = ?').run(s.sceneId)
+  assert.equal(open(s).expectedWords, 1800, 'the editor gets the scene’s expected words')
 
   const first = save(s, 'She said **nothing**.\n\nThen *waited*.', opened.hash)
   assert.equal(first.written, true)
