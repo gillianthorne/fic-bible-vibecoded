@@ -49,7 +49,7 @@ function WorkForm({ work, suggestions, onDone, onCancel }) {
   )
 }
 
-function WorkHeader({ work, wordcount, uncounted, refreshKey, onChanged }) {
+function WorkHeader({ work, wordcount, uncounted, expectedWords, refreshKey, onChanged }) {
   const [editing, setEditing] = useState(false)
   const suggestions = useSuggestions(refreshKey)
   return (
@@ -94,6 +94,7 @@ function WorkHeader({ work, wordcount, uncounted, refreshKey, onChanged }) {
             ({uncounted} {uncounted === 1 ? 'scene' : 'scenes'} not counted)
           </span>
         )}
+        {expectedWords !== null && <> · {number(expectedWords)} expected</>}
       </p>
     </header>
   )
@@ -109,7 +110,7 @@ export default function WorkOverview({ workId, refreshKey, onChanged, onOpenChap
   if (result.ok === false) return <QueryError what="this work" error={result.error} />
   if (result.data === null) return <p className="muted">Work not found.</p>
 
-  const { work, chapters, wordcount, uncounted } = result.data
+  const { work, chapters, wordcount, uncounted, expectedWords } = result.data
   return (
     <article className="work-overview">
       <WorkHeader
@@ -117,6 +118,7 @@ export default function WorkOverview({ workId, refreshKey, onChanged, onOpenChap
         work={work}
         wordcount={wordcount}
         uncounted={uncounted}
+        expectedWords={expectedWords}
         refreshKey={refreshKey}
         onChanged={onChanged}
       />
