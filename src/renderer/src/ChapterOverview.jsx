@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from './useQuery.js'
 import { QueryError } from './QueryError.jsx'
 import ExportButtons from './ExportButtons.jsx'
-import { number, Status, Wordcount } from './labels.jsx'
+import { Expected, number, Status, Wordcount } from './labels.jsx'
 import {
   CHAPTER_STATUSES,
   EditButton,
@@ -163,7 +163,7 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
   if (result.ok === false) return <QueryError what="this chapter" error={result.error} />
   if (result.data === null) return <p className="muted">Chapter not found.</p>
 
-  const { chapter, scenes, wordcount, uncounted } = result.data
+  const { chapter, scenes, wordcount, uncounted, expectedWords } = result.data
   return (
     <article className="chapter-overview">
       <ChapterHeader
@@ -198,6 +198,7 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
                 <th rowSpan={2}>POV</th>
                 <th rowSpan={2}>Status</th>
                 <th rowSpan={2} className="num">Words</th>
+                <th rowSpan={2} className="num">Expected</th>
                 <th colSpan={4} className="beats-group">Beats</th>
               </tr>
               <tr>
@@ -226,6 +227,9 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
                   <td className="num">
                     <Wordcount scene={scene} />
                   </td>
+                  <td className="num">
+                    <Expected value={scene.expectedWords} />
+                  </td>
                   <td className="num">{scene.beats.planned}</td>
                   <td className="num">{scene.beats.inDraft}</td>
                   <td className="num">{scene.beats.cut}</td>
@@ -245,6 +249,9 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
                   )}
                 </th>
                 <td className="num">{number(wordcount)}</td>
+                <td className="num">
+                  <Expected value={expectedWords} />
+                </td>
                 <td colSpan={4} />
               </tr>
             </tfoot>

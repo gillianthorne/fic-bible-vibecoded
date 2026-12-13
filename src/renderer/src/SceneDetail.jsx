@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from './useQuery.js'
 import { QueryError } from './QueryError.jsx'
-import { Status, Wordcount } from './labels.jsx'
+import { Expected, Status, Wordcount } from './labels.jsx'
 import BeatList from './Beats.jsx'
 import EditNotesTable from './EditNotes.jsx'
 import Notes from './Notes.jsx'
@@ -65,11 +65,18 @@ function SceneForm({ scene, povs, onDone, onCancel }) {
   const [pov, setPov] = useState(scene.pov)
   const [status, setStatus] = useState(scene.status)
   const [position, setPosition] = useState(String(scene.position))
+  const [expected, setExpected] = useState(scene.expectedWords === null ? '' : String(scene.expectedWords))
   const { busy, error, save } = useSave()
 
   function submit(e) {
     e.preventDefault()
-    save(() => window.ficBible.updateScene(scene.id, { title, pov, status, position: toNumber(position) }), onDone)
+    save(() => window.ficBible.updateScene(scene.id, {
+          title,
+          pov,
+          status,
+          position: toNumber(position),
+          expectedWords: toNumber(expected)
+        }), onDone)
   }
 
   return (
@@ -81,6 +88,7 @@ function SceneForm({ scene, povs, onDone, onCancel }) {
         <Field label="POV">{(id) => <SuggestInput id={id} value={pov} onChange={setPov} options={povs} />}</Field>
         <Field label="Status">{(id) => <Select id={id} value={status} onChange={setStatus} options={SCENE_STATUSES} />}</Field>
         <Field label="Position">{(id) => <NumberInput id={id} value={position} onChange={setPosition} required />}</Field>
+        <Field label="Expected words">{(id) => <NumberInput id={id} value={expected} onChange={setExpected} />}</Field>
       </div>
       <p className="muted edit-note">File: {scene.filename} (the app doesn’t rename files)</p>
       <SaveError error={error} />
@@ -135,6 +143,12 @@ function SceneFields({ scene, povs, onChanged }) {
           <dt>Words</dt>
           <dd className="num">
             <Wordcount scene={scene} />
+          </dd>
+        </div>
+        <div>
+          <dt>Expected words</dt>
+          <dd className="num">
+            <Expected value={scene.expectedWords} />
           </dd>
         </div>
       </dl>

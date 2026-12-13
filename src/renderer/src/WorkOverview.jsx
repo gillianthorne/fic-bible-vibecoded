@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from './useQuery.js'
 import { QueryError } from './QueryError.jsx'
-import { number, Status } from './labels.jsx'
+import { Expected, number, Status } from './labels.jsx'
 import { EditButton, Field, FormActions, SaveError, SuggestInput, useSave, useSuggestions } from './editing.jsx'
 import Notes, { ExternalLink } from './Notes.jsx'
 
@@ -141,6 +141,7 @@ export default function WorkOverview({ workId, refreshKey, onChanged, onOpenChap
                   <th className="num">#</th>
                   <th>Title</th>
                   <th className="num">Words</th>
+                  <th className="num">Expected</th>
                   <th>Status</th>
                   <th>Link</th>
                 </tr>
@@ -164,6 +165,9 @@ export default function WorkOverview({ workId, refreshKey, onChanged, onOpenChap
                           *
                         </span>
                       )}
+                    </td>
+                    <td className="num">
+                      <Expected value={ch.expectedWords} />
                     </td>
                     <td>
                       <Status value={ch.status} />
