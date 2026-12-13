@@ -295,3 +295,17 @@ test('.md files in a work’s characters folder are imported as characters, once
   assert.deepEqual(importLibrary(db, root).added, { works: 0, chapters: 0, scenes: 0, characters: 0, notePages: 0 })
   assert.equal(db.prepare("SELECT name FROM characters WHERE filename = 'Marie-Philip.md'").pluck().get(), 'Poulin')
 })
+
+test('the database and its journal at the top of the library are not reported', () => {
+  const root = makeLibrary({
+    'fic-bible.sqlite': '',
+    'fic-bible.sqlite-journal': '',
+    'fic-bible.sync-conflict-20261213-101500-ABCDEFG.sqlite': '',
+    'W/chapters/01-One/01-a.md': ''
+  })
+  const { skipped } = scanLibrary(root)
+  assert.deepEqual(
+    skipped.map((s) => s.path),
+    ['fic-bible.sync-conflict-20261213-101500-ABCDEFG.sqlite']
+  )
+})
