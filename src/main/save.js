@@ -68,7 +68,7 @@ function requireId(value, name) {
 function findScene(db, libraryRoot, sceneId) {
   const scene = db
     .prepare(
-      `SELECT s.id, s.title, s.filename,
+      `SELECT s.id, s.title, s.filename, s.expected_words AS expectedWords,
               c.id AS chapterId, c.number AS chapterNumber, c.title AS chapterTitle, c.folder AS chapterFolder,
               w.id AS workId, w.title AS workTitle, w.folder AS workFolder
        FROM scenes s
@@ -108,6 +108,7 @@ export function readSceneSource(db, libraryRoot, sceneId) {
     id: scene.id,
     title: scene.title,
     filename: scene.filename,
+    expectedWords: scene.expectedWords,
     path: scene.file,
     chapter: { id: scene.chapterId, number: scene.chapterNumber, title: scene.chapterTitle },
     work: { id: scene.workId, title: scene.workTitle },
