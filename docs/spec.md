@@ -81,13 +81,15 @@ Previous and next links move through the work's scenes in reading order, across 
 
 Edits one scene's markdown file. It is a separate screen from the viewer, so reading a scene never risks changing it.
 
-The editor shows the markdown source, with its markers (`**`, `*`, `#`, `>`) left visible, and styles the text as it would read: bold text is bold, italic text is italic, headings are larger. Paragraph numbers, counted exactly as the viewer counts them, are shown in the margin, and the scene's paragraph count and wordcount update as you type.
+The editor shows the markdown source, with its markers (`**`, `*`, `#`, `>`) left visible, and styles the text as it would read: bold text is bold, italic text is italic, headings are larger. Paragraph numbers, counted exactly as the viewer counts them, are shown in the margin, and the scene's paragraph count and wordcount update as you type, with its expected words (v2) beside them when set.
 
 A toolbar formats the selection: bold, italic, strikethrough, heading, blockquote, bulleted and numbered list, and a scene break. Bold and italic also have Ctrl-B and Ctrl-I (Cmd on a Mac). Each toggles: applied to text that already has it, it takes it off. Typing the markdown by hand works the same as using the buttons. No images.
 
 Paragraphs with edit notes show the same status badges in the margin, just before their number, as in the viewer. Clicking them opens the paragraph's notes beside it, where each can have its status set or be edited in full, and a new one added. Clicking a paragraph number opens the same, ready to add a note at that paragraph, numbered as the text is at that moment. Beside the editor, a panel lists the scene's edit notes in paragraph order; it always starts collapsed, for every scene. Clicking one moves the cursor to its paragraph. Each note's status can be set from the panel (open, fixed, ignored, cut), and the change is saved straight away, separately from the prose: it is a database row, not part of the file, so it neither needs Save nor counts as an unsaved change.
 
 Beside the editor, a second panel lists the scene's beats in order, editable as on Scene detail: add, edit, reorder, change kind or status, set the paragraph reference, delete. It starts open. A beat's paragraph reference is checked against the text as it is at that moment, and clicking a beat that has one moves the cursor to that paragraph. Beat changes are database rows and save straight away; they neither need Save nor count as unsaved changes.
+
+Above the two panels, a small box shows the scene's expected words, or that none is set. It only shows it: expected words are set on Scene detail.
 
 Saving is explicit, with a Save button or Ctrl-S. There is no autosave. Leaving the editor, or closing the app, with unsaved changes asks first. The chapter read view stays read-only.
 
