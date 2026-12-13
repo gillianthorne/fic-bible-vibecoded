@@ -2102,7 +2102,18 @@ select.edit-note-status-fixed {
   font-size: 15px;
 }
 
-.editor-expected p {
+.editor-expected dl {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.editor-expected dt {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.editor-expected dd {
   margin: 0;
 }
 
