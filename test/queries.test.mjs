@@ -246,6 +246,7 @@ test('scene prose has exactly as many paragraphs as scene detail counts, for eve
 test('scene prose has the same wordcount as scene detail, for every scene', () => {
   for (const id of allSceneIds()) {
     assert.equal(sceneProse(db, root, id).wordcount, sceneDetail(db, root, id).wordcount, `scene ${id}`)
+    assert.equal(sceneProse(db, root, id).expectedWords, sceneDetail(db, root, id).expectedWords, `scene ${id}`)
   }
 })
 
