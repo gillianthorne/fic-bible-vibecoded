@@ -89,7 +89,7 @@ Paragraphs with edit notes show the same status badges in the margin, just befor
 
 Beside the editor, a second panel lists the scene's beats in order, editable as on Scene detail: add, edit, reorder, change kind or status, set the paragraph reference, delete. It starts open. A beat's paragraph reference is checked against the text as it is at that moment, and clicking a beat that has one moves the cursor to that paragraph. Beat changes are database rows and save straight away; they neither need Save nor count as unsaved changes.
 
-Above the two panels, a small box shows the scene's expected words, or that none is set. It only shows it: expected words are set on Scene detail.
+Above the two panels, a small box shows the scene's wordcount, updating as you type, and its expected words, or that none is set, side by side. Nothing is worked out from the two, such as words left or a percentage: the pair is for judging proportion, not a goal to count down. Expected words are only shown here; they are set on Scene detail.
 
 Saving is explicit, with a Save button or Ctrl-S. There is no autosave. Leaving the editor, or closing the app, with unsaved changes asks first. The chapter read view stays read-only.
 
