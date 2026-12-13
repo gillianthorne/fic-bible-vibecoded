@@ -4,6 +4,8 @@ import { contextBridge, ipcRenderer } from 'electron'
 // to { ok: true, data } or { ok: false, error }.
 contextBridge.exposeInMainWorld('ficBible', {
   getStatus: () => ipcRenderer.invoke('status:get'),
+  databaseNotices: () => ipcRenderer.invoke('database:notices'),
+  dismissCopyNotice: () => ipcRenderer.invoke('database:dismissCopy'),
   libraryInfo: () => ipcRenderer.invoke('library:info'),
   chooseLibrary: () => ipcRenderer.invoke('library:choose'),
   importLibrary: () => ipcRenderer.invoke('library:import'),
