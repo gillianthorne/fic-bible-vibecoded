@@ -1293,6 +1293,11 @@ p.beat-summary {
   position: relative;
 }
 
+/* Import chapter: under the empty chapter's message. */
+.chapter-import .file-error {
+  margin-top: 8px;
+}
+
 /* Chapter overview: at the right end of the title row. */
 .title-row-actions {
   margin-left: auto;
