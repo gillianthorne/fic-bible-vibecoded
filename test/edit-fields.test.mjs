@@ -59,11 +59,12 @@ test('a scene’s expected words is a whole number, 1 or more; null clears it', 
   assert.equal(row(db, 'scenes', 1).expected_words, null)
 })
 
-test('a chapter’s expected words is the sum of its scenes’ that are set, or null', () => {
+test('a chapter’s expected words is the sum of its scenes’ that are set, a work’s of its chapters’, or null', () => {
   const db = setup()
   const root = 'no-such-library' // files are missing; only the sums matter here
   assert.equal(chapterOverview(db, root, 1).expectedWords, null)
   assert.equal(workOverview(db, root, 1).chapters[0].expectedWords, null)
+  assert.equal(workOverview(db, root, 1).expectedWords, null)
   updateScene(db, 1, { expectedWords: 1200 })
   assert.equal(sceneDetail(db, root, 1).expectedWords, 1200)
   assert.equal(chapterOverview(db, root, 1).expectedWords, 1200)
@@ -75,6 +76,8 @@ test('a chapter’s expected words is the sum of its scenes’ that are set, or 
     workOverview(db, root, 1).chapters.map((ch) => [ch.number, ch.expectedWords]),
     [[1, 2000], [2, 50]]
   )
+  assert.equal(workOverview(db, root, 1).expectedWords, 2050)
+  assert.equal(workOverview(db, root, 2).expectedWords, null, 'other works don’t count')
 })
 
 test('updateChapter edits number, title, status, posted date and link; never folder', () => {

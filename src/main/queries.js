@@ -376,7 +376,13 @@ export function workOverview(db, libraryRoot, workId) {
     })
 
   const sum = (key) => chapters.reduce((acc, ch) => acc + ch[key], 0)
-  return { work, chapters, wordcount: sum('wordcount'), uncounted: sum('uncounted') }
+  return {
+    work,
+    chapters,
+    wordcount: sum('wordcount'),
+    uncounted: sum('uncounted'),
+    expectedWords: expectedTotal(chapters)
+  }
 }
 
 // Home page: every work with its fandom, ship, link and file-derived
