@@ -29,7 +29,9 @@ A desktop **Electron** application, running on both Linux and Windows from the s
 
 **Links.** Work links, chapter links, and URLs inside notes open in the user's default browser, handed over through the operating system. The app itself fetches nothing. Only `http` and `https` links are opened.
 
-**The data is per-machine.** Each laptop has its own library folder and its own database. The app does not sync, and nothing is shared between the two machines. The requirement is that the app *runs* on both, not that it shows the same fic on both.
+**The data follows the library folder (v2).** The database lives in the library folder, beside the works, so a folder-sync tool (the author uses Syncthing) carries prose and structure between the two laptops together. The app itself does not sync and never talks to the sync tool: it reads and writes the folder, and the tool moves it. Each laptop keeps its own config, since the library folder's path differs between them. See Database location.
+
+Before v2 the data was per-machine: each laptop had its own library folder and its own database.
 
 The app must be packaged and installable on both platforms — running it from a dev server does not count as working.
 
@@ -210,6 +212,22 @@ Paths nest rather than repeating. Each level stores only its own segment, relati
 
 A scene's full path is assembled at runtime from those four parts, with the fixed `chapters` segment between the work and the chapter; a character's notes path from the library root, the work folder, the fixed `characters` segment and the filename; a note page's the same way, with `notes`. The fixed segments are never stored, so moving existing chapter folders into `chapters/` needs no change to any row. Absolute paths are never stored in the database: moving or renaming the project is then a one-line config change rather than an UPDATE across every row.
 
+### Database location (v2)
+
+The database is one file, `fic-bible.sqlite`, in the library root, beside the work folders. It is found from the library root as everything else is; its path is never stored. When the author picks a different library folder, the app uses that folder's database.
+
+A sync tool copies files; it can't merge a database. If the app is used on both laptops before the sync tool has carried the changes across, the tool keeps one copy and sets the other aside, and the edits in the set-aside copy are not in the database the app shows. So the working rule is: **use the app on one laptop at a time, and let the folder finish syncing before opening it on the other.** The app does not enforce this, since it can't see the other laptop.
+
+**Moving the database into the library folder.** When the app opens a library folder:
+
+- If the folder has a `fic-bible.sqlite`, the app uses it
+- If it doesn't, and this laptop has a database from before v2 in its application data folder, the app copies that database into the library folder and uses the copy. The old file is left where it is, never deleted, and the app says that it was copied and from where
+- If neither exists, the app creates a new empty database in the library folder
+
+A laptop whose old database was not copied (because the library folder already had one) keeps it untouched in its application data folder; the app no longer reads it. Before v2 each laptop had its own data, which can't be merged, so the author sets up one laptop first, lets the sync tool carry the database across, and only then opens v2 on the other.
+
+**Conflict copies.** When it opens, and each time its window comes back into focus, the app looks in the library root for files set aside by a sync tool: any file whose name starts `fic-bible` and ends `.sqlite`, other than `fic-bible.sqlite` itself. This catches Syncthing's `fic-bible.sync-conflict-<date>-<time>-<device>.sqlite` and the names other tools use. For each one found, a warning shown above every screen names the file and says that changes made in it are not in the database the app is showing. The app never opens, merges or deletes a conflict copy: the author deals with it by hand, and the warning goes once the file is gone.
+
 ## Data model
 
 Four tables in a straight chain: a work has chapters, a chapter has scenes, a scene has beats. A scene also has edit notes (v2), beside its beats. A work also has characters (v2), and a character has fields. A work also has lines, timeline events and note pages (v2); a line may point at a chapter, a scene and a beat of its own work, and a timeline event at a chapter. Beside the chain, two small tables name each work's fandom and ship. Characters live in the same database as everything else: there is one database file, never one per work. Every relationship is one-to-many; nothing is many-to-many.
@@ -368,6 +386,7 @@ The v1 write boundary, stated precisely because it is easy to widen by accident:
 - Creating a note page creates a new empty file, `<name>.md`, in the work's `notes/` folder, creating that folder first if it is missing, under the same rules as a character's notes file.
 - Exporting a chapter (v2) writes one new file, at the path the author picks in a save dialog. It is never written over an existing file, and never anywhere inside the library folder, so an export can't touch the prose or be imported back as prose. If either is asked for, nothing is written and the app says why
 - Importing a chapter (v2) splits one markdown file the author picks into scenes, at each line holding only `~*~`, and creates one new scene file per piece in an existing chapter that has no scenes and no `.md` files. Scenes are named `##-scene-#.md` in order, with the text before the first break as scene 1; a piece with no text is skipped. Each file is created new and written once, never over an existing file. If any name is already taken, or the chapter isn't empty, nothing is written and the app says why. The picked file is only read, never changed. Text is written as it was in the picked file, line endings and byte-order mark included. This is the only way the app creates a new file with content in it, other than an export
+- In v2 the database file, `fic-bible.sqlite`, lives in the library root (see Database location). The app reads and writes it there, along with the journal file SQLite keeps beside it during a write. It is not prose, and none of the rules below about files with content apply to it. Copying the pre-v2 database into the library folder writes this file once, only when it does not already exist
 - The app **must never write to a file that has content**, with three exceptions, added in v2: saving a scene from the prose editor, saving a character's notes from their profile, and saving a note page
 
 Those three saves are the only writes to an existing file, and all are guarded the same way:
@@ -393,7 +412,8 @@ The app must work identically on Linux and Windows. These are the places that no
 - **Native SQLite module.** A native module such as `better-sqlite3` is compiled per platform and per Electron version, and must be rebuilt against Electron rather than system Node. This has to be handled in the build setup from the start, not discovered at packaging time.
 - **Line endings.** Markdown files may contain CRLF or LF. Paragraph counting and wordcounts must produce the same answer either way, and the app must not rewrite a file's line endings.
 - **Filename case.** Linux filenames are case-sensitive, Windows filenames are not. The app must not rely on case-insensitive matching to find a scene file.
-- **Config location.** The library root is stored in Electron's per-user application data directory, obtained from Electron's own API rather than a hand-built path.
+- **Config location.** The library root is stored in Electron's per-user application data directory, obtained from Electron's own API rather than a hand-built path. The config stays per-machine in v2; only the database moves into the library folder.
+- **Synced folder.** The library folder is kept in step by a sync tool, so a database written on Windows is opened on Linux and the reverse. Nothing about the database may depend on which machine wrote it.
 - **Packaging.** Installable builds for both platforms, produced from the same source.
 
 A feature is not done until it has been run on both machines.
@@ -407,14 +427,14 @@ Explicitly not in v1:
 - Cross-reference search across beats
 - Chapter file assembly for posting (added in v2 as export: see Chapter overview, and File handling)
 - Any import from the existing spreadsheet beyond a one-off
-- Accounts, sync, sharing, or anything multi-user
+- Accounts, sync, sharing, or anything multi-user (v2 keeps the database in the library folder for a sync tool to carry, but the app itself still does no syncing: see Database location)
 
 **v2 candidates**, in rough order of how interesting they are to build:
 
 1. In-app prose editing — the riskiest change, since it gives the app write access to real drafts. Built: see Scene prose editor, and the save rules under File handling
 2. Wordcount history — a snapshots table, written on a scan the user triggers
 3. Cross-reference views — every scene where a given beat kind or POV appears
-4. Synced database — keep the database in the library folder so a cloud folder (e.g. OneDrive) carries it between laptops with the prose. Replaces "the data is per-machine"; a cloud service can't merge a database, so the app would need to warn when it finds a conflict copy
+4. Synced database — keep the database in the library folder so a folder-sync tool carries it between laptops with the prose. Replaces "the data is per-machine"; a sync tool can't merge a database, so the app warns when it finds a conflict copy. Built: see Database location
 5. Edit notes — per-paragraph corrections and notes for revising, added from the prose viewer and worked through in the editor. Built: see Scene detail, Scene prose viewer, Scene prose editor, and the edit_notes table
 6. Characters — a profile per character in each work, with fixed fields, the author's own label-and-value fields, and freeform notes in a file, plus a search across every work's characters (since widened to notes and chapters: see Search). Changes the work folder layout to `characters/`, `notes/` and `chapters/`. See Character profile, Search, Work folder layout, and the characters and character_fields tables
 7. Notes — per work: a line dictionary (lines tracked by type, speaker, chapter, scene and status, optionally tied to a beat), a timeline of in-fic events in story order, and freeform note pages as markdown files in the work's `notes/` folder. See Line dictionary, Timeline, Note pages, and the lines, timeline_events and note_pages tables
