@@ -93,7 +93,7 @@ Saving is explicit, with a Save button or Ctrl-S. There is no autosave. Leaving 
 
 ### 5. Work overview (main pane)
 
-The work's home page. At the top: the title, a link to the work page if one is set, its fandom and ship (or gen), and the work's total wordcount. Below that, the work's notes. Then every chapter as a simple table: number, title, wordcount, expected words (v2), status, and the chapter link if one is set. Clicking a chapter opens its chapter overview.
+The work's home page. At the top: the title, a link to the work page if one is set, its fandom and ship (or gen), and the work's total wordcount, with its expected words (v2) beside it. Below that, the work's notes. Then every chapter as a simple table: number, title, wordcount, expected words (v2), status, and the chapter link if one is set. Clicking a chapter opens its chapter overview.
 
 ### 6. Home page (main pane)
 
@@ -322,7 +322,7 @@ References into prose are **scene plus paragraph number**, not line numbers. Lin
 - Chapter wordcount is the sum of its scenes
 - Work wordcount is the sum of its chapters
 
-A scene's expected words is not a wordcount: it is a target the author types, so it is stored like any other field. A chapter's expected words is the sum of its scenes' that are set, computed at read time and never stored; a chapter with none set shows none.
+A scene's expected words is not a wordcount: it is a target the author types, so it is stored like any other field. A chapter's expected words is the sum of its scenes' that are set, and a work's the sum of its chapters', computed at read time and never stored; one with none set shows none.
 
 This is a deliberate rejection of a stored, trigger-maintained column. Wordcounts originate in files, not in database writes, so no database trigger can ever learn that a scene file grew by 400 words. A stored column would require a scan step and would be stale between scans; a computed value cannot be wrong.
 
