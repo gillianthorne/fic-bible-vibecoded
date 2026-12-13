@@ -21,6 +21,13 @@ function readSceneFile(libraryRoot, workFolder, chapterFolder, filename) {
   }
 }
 
+// Sum of the expected words that are set, or null if none are: a target
+// the author typed, summed at read time like wordcounts, never stored.
+function expectedTotal(scenes) {
+  const set = scenes.filter((s) => s.expectedWords !== null)
+  return set.length === 0 ? null : set.reduce((sum, s) => sum + s.expectedWords, 0)
+}
+
 function total(items) {
   let wordcount = 0
   let uncounted = 0
@@ -110,7 +117,7 @@ export function chapterOverview(db, libraryRoot, chapterId) {
   // Beat counts are counts of rows, not wordcounts, so SQL does them.
   const rows = db
     .prepare(
-      `SELECT s.id, s.position, s.title, s.pov, s.status, s.filename,
+      `SELECT s.id, s.position, s.title, s.pov, s.status, s.filename, s.expected_words AS expectedWords,
               count(b.id) AS total,
               count(CASE WHEN b.status = 'planned' THEN 1 END) AS planned,
               count(CASE WHEN b.status = 'in draft' THEN 1 END) AS inDraft,
@@ -138,6 +145,7 @@ export function chapterOverview(db, libraryRoot, chapterId) {
     chapter: { ...rest, work: { id: workId, title: workTitle, folder: workFolder } },
     scenes,
     ...total(scenes),
+    expectedWords: expectedTotal(scenes),
     editNotes: chapterEditNotes(db, chapterId)
   }
 }
@@ -164,7 +172,7 @@ export function chapterEditNotes(db, chapterId) {
 export function sceneDetail(db, libraryRoot, sceneId) {
   const scene = db
     .prepare(
-      `SELECT s.id, s.position, s.title, s.pov, s.status, s.filename, s.notes,
+      `SELECT s.id, s.position, s.title, s.pov, s.status, s.filename, s.notes, s.expected_words AS expectedWords,
               (SELECT count(*) FROM scenes sib WHERE sib.chapter_id = s.chapter_id) AS chapterSceneCount,
               c.id AS chapterId, c.number AS chapterNumber, c.title AS chapterTitle, c.folder AS chapterFolder,
               w.id AS workId, w.title AS workTitle, w.folder AS workFolder
@@ -338,7 +346,8 @@ export function workWordcount(db, libraryRoot, workId) {
 }
 
 // Work overview: the work's own fields, its file-derived total, and every
-// chapter with its number, title, status, link and wordcount. Returns null
+// chapter with its number, title, status, link, wordcount and expected words
+// (the sum of its scenes' that are set, or null). Returns null
 // for an unknown work.
 export function workOverview(db, libraryRoot, workId) {
   const work = db
@@ -353,8 +362,12 @@ export function workOverview(db, libraryRoot, workId) {
   const counts = new Map(workWordcount(db, libraryRoot, workId).chapters.map((ch) => [ch.id, ch]))
   const chapters = db
     .prepare(
-      `SELECT id, number, title, status, posted_url AS postedUrl
-       FROM chapters WHERE work_id = ? ORDER BY number`
+      `SELECT c.id, c.number, c.title, c.status, c.posted_url AS postedUrl,
+              sum(s.expected_words) AS expectedWords
+       FROM chapters c LEFT JOIN scenes s ON s.chapter_id = c.id
+       WHERE c.work_id = ?
+       GROUP BY c.id
+       ORDER BY c.number`
     )
     .all(workId)
     .map((ch) => {
