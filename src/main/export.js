@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { chapterProse } from './queries.js'
-import { parseParagraph } from '../renderer/src/markdown.js'
+import { parseParagraphs } from '../renderer/src/markdown.js'
 
 // Exporting a whole chapter to a new file: .html for pasting into AO3's
 // HTML box, .md for sending to someone to edit. No Electron imports, so
@@ -48,6 +48,22 @@ const linesHtml = (lines) => lines.map(inlinesHtml).join('<br />\n')
 
 const separatorHtml = `<p>${SCENE_SEPARATOR}</p>`
 
+// AO3 strips form inputs, so a task item's checkbox is posted as a box
+// character in front of its text.
+const taskHtml = (item) => (item.checked === undefined ? '' : item.checked ? '☑ ' : '☐ ')
+
+function tableHtml(block) {
+  const cell = (tag, i, inlines) => {
+    const align = block.align[i] ? ` align="${block.align[i]}"` : ''
+    return `<${tag}${align}>${inlinesHtml(inlines)}</${tag}>`
+  }
+  const row = (tag, cells) => `  <tr>${cells.map((c, i) => cell(tag, i, c)).join('')}</tr>`
+  const lines = ['<table>', '<thead>', row('th', block.header), '</thead>']
+  if (block.rows.length > 0) lines.push('<tbody>', ...block.rows.map((r) => row('td', r)), '</tbody>')
+  lines.push('</table>')
+  return lines.join('\n')
+}
+
 function blockHtml(block) {
   switch (block.type) {
     case 'break':
@@ -58,15 +74,28 @@ function blockHtml(block) {
       return `<blockquote><p>${linesHtml(block.lines)}</p></blockquote>`
     case 'list': {
       const tag = /^\d/.test(block.items[0].marker) ? 'ol' : 'ul'
-      const items = block.items.map((item) => `  <li>${inlinesHtml(item.inlines)}</li>`).join('\n')
+      const items = block.items.map((item) => `  <li>${taskHtml(item)}${inlinesHtml(item.inlines)}</li>`).join('\n')
       return `<${tag}>\n${items}\n</${tag}>`
     }
+    case 'table':
+      return tableHtml(block)
+    case 'code':
+      // Only what's inside the fences, as typed, with no <code> around it
+      // and no markdown read in it. A paragraph that is only a closing
+      // fence has nothing to post.
+      if (block.lines.length === 0) return ''
+      return `<p>${block.lines.map(escape).join('<br />\n')}</p>`
     default:
       return `<p>${linesHtml(block.lines)}</p>`
   }
 }
 
-const sceneHtml = (paragraphs) => paragraphs.flatMap(parseParagraph).map(blockHtml).join('\n')
+const sceneHtml = (paragraphs) =>
+  parseParagraphs(paragraphs)
+    .flat()
+    .map(blockHtml)
+    .filter((html) => html !== '')
+    .join('\n')
 
 // ---- Assembly ---------------------------------------------------------
 
