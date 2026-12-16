@@ -1958,6 +1958,24 @@ p.beat-summary {
   font-size: 0.9em;
 }
 
+/* Lines of a fenced code block, shaded as in the viewer, and table lines
+   in monospace so their pipes line up. */
+.editor-host .cm-prose-codeblock {
+  background: var(--paper-shade);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.editor-host .cm-prose-table {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.editor-host .cm-prose-task {
+  color: var(--gold-deep);
+  font-weight: 700;
+}
+
 .editor-host .cm-prose-link {
   color: var(--link);
 }

@@ -1,7 +1,16 @@
-import { EditorSelection, EditorState, RangeSet, StateEffect, StateField } from '@codemirror/state'
-import { EditorView, GutterMarker, gutter, keymap, drawSelection, highlightActiveLine } from '@codemirror/view'
+import { EditorSelection, EditorState, RangeSet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state'
+import {
+  Decoration,
+  EditorView,
+  GutterMarker,
+  ViewPlugin,
+  gutter,
+  keymap,
+  drawSelection,
+  highlightActiveLine
+} from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
 import { tags } from '@lezer/highlight'
 import {
@@ -177,14 +186,62 @@ const proseHighlight = HighlightStyle.define([
   { tag: tags.strong, fontWeight: '700' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: tags.heading, fontWeight: '700' }, // a table's header row
   { tag: tags.heading1, fontSize: '1.5em', fontWeight: '700' },
   { tag: tags.heading2, fontSize: '1.3em', fontWeight: '700' },
   { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontSize: '1.1em', fontWeight: '700' },
   { tag: tags.quote, class: 'cm-prose-quote' },
-  { tag: [tags.processingInstruction, tags.contentSeparator, tags.list], class: 'cm-prose-mark' },
+  { tag: [tags.processingInstruction, tags.contentSeparator, tags.list, tags.labelName], class: 'cm-prose-mark' },
   { tag: tags.monospace, class: 'cm-prose-code' },
+  { tag: tags.atom, class: 'cm-prose-task' }, // [ ] and [x]
   { tag: [tags.link, tags.url], class: 'cm-prose-link' }
 ])
+
+// Whole lines get a class for the blocks that read as blocks: a fenced
+// code block's lines (its fences too) are shaded, and a table's lines set
+// in monospace so the pipes line up as columns.
+const LINE_CLASSES = {
+  FencedCode: Decoration.line({ class: 'cm-prose-codeblock' }),
+  Table: Decoration.line({ class: 'cm-prose-table' })
+}
+
+function blockLineDecorations(view) {
+  const doc = view.state.doc
+  const lines = new Map()
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(view.state).iterate({
+      from,
+      to,
+      enter: (node) => {
+        const deco = LINE_CLASSES[node.name]
+        if (!deco) return
+        const last = doc.lineAt(node.to).number
+        for (let n = doc.lineAt(node.from).number; n <= last; n++) lines.set(n, deco)
+        return false
+      }
+    })
+  }
+  const builder = new RangeSetBuilder()
+  for (const n of [...lines.keys()].sort((a, b) => a - b)) {
+    const from = doc.line(n).from
+    builder.add(from, from, lines.get(n))
+  }
+  return builder.finish()
+}
+
+const blockLines = ViewPlugin.fromClass(
+  class {
+    constructor(view) {
+      this.decorations = blockLineDecorations(view)
+    }
+    update(update) {
+      if (update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) {
+        this.decorations = blockLineDecorations(update.view)
+      }
+    }
+  },
+  { decorations: (plugin) => plugin.decorations }
+)
 
 // ---- The editor --------------------------------------------------------
 
@@ -216,6 +273,7 @@ export function createProseEditor({ parent, text, onChange, onSave, onNotes, lab
         keymap.of([...defaultKeymap, ...historyKeymap]),
         markdown({ base: markdownLanguage }),
         syntaxHighlighting(proseHighlight),
+        blockLines,
         onNotes ? paragraphGutter(onNotes) : [],
         EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', 'aria-label': label }),
         EditorView.updateListener.of((update) => {
