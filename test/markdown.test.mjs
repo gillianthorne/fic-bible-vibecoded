@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseInline, parseParagraph } from '../src/renderer/src/markdown.js'
+import { parseInline, parseParagraph, parseParagraphs } from '../src/renderer/src/markdown.js'
 import { splitParagraphs } from '../src/main/prose.js'
 
 const text = (t) => ({ type: 'text', text: t })
@@ -85,4 +85,74 @@ test('one block list per counted paragraph: rendering never changes the count', 
   const paragraphs = splitParagraphs(file)
   assert.equal(paragraphs.length, 4)
   for (const p of paragraphs) assert.ok(parseParagraph(p).length >= 1)
+})
+
+test('task items have a checkbox, ticked or not; other brackets are text', () => {
+  assert.deepEqual(parseParagraph('- [ ] pack\n- [x] *go*\n1. [X] three\n- [y] no\n- [ ]'), [
+    {
+      type: 'list',
+      items: [
+        { marker: '-', checked: false, inlines: [text('pack')] },
+        { marker: '-', checked: true, inlines: [{ type: 'em', children: [text('go')] }] },
+        { marker: '1.', checked: true, inlines: [text('three')] },
+        { marker: '-', inlines: [text('[y] no')] },
+        { marker: '-', checked: false, inlines: [] }
+      ]
+    }
+  ])
+})
+
+test('a table: header, alignment from the rule row, body rows padded or cut to its width', () => {
+  assert.deepEqual(parseParagraph('Cast\n| Name | Age | Team |\n|:-----|----:|:---:|\n| **Ryan** | 24 |\nno | pipes | here | extra'), [
+    { type: 'text', lines: [[text('Cast')]] },
+    {
+      type: 'table',
+      align: ['left', 'right', 'center'],
+      header: [[text('Name')], [text('Age')], [text('Team')]],
+      rows: [
+        [[{ type: 'strong', children: [text('Ryan')] }], [text('24')], []],
+        [[text('no')], [text('pipes')], [text('here')]]
+      ]
+    }
+  ])
+})
+
+test('table rows without outer pipes, and an escaped pipe in a cell', () => {
+  assert.deepEqual(parseParagraph('a | b\n--- | ---\nx \\| y | z'), [
+    { type: 'table', align: [null, null], header: [[text('a')], [text('b')]], rows: [[[text('x | y')], [text('z')]]] }
+  ])
+})
+
+test('things that only look like tables are text', () => {
+  for (const s of ['a | b\n---', 'a | b\nc | d', 'a | b | c\n--- | ---', '| a |\n| -x- |']) {
+    assert.equal(parseParagraph(s)[0].type, 'text', s)
+  }
+})
+
+test('a fenced code block is kept as typed, fences left out, no markup read', () => {
+  assert.deepEqual(parseParagraph('Before\n```js\n# not a heading\n  **x** | y\n```\nAfter'), [
+    { type: 'text', lines: [[text('Before')]] },
+    { type: 'code', lines: ['# not a heading', '  **x** | y'] },
+    { type: 'text', lines: [[text('After')]] }
+  ])
+  assert.deepEqual(parseParagraph('~~~\na\n````\nb\n~~~'), [{ type: 'code', lines: ['a', '````', 'b'] }])
+})
+
+test('a code fence stays open across blank lines, without changing the paragraph count', () => {
+  const paragraphs = splitParagraphs('```\none\n\n***\n\n- two\n```\nafter\n\n***')
+  assert.equal(paragraphs.length, 4)
+  assert.deepEqual(parseParagraphs(paragraphs), [
+    [{ type: 'code', lines: ['one'] }],
+    [{ type: 'code', lines: ['***'] }],
+    [{ type: 'code', lines: ['- two'] }, { type: 'text', lines: [[text('after')]] }],
+    [{ type: 'break' }]
+  ])
+})
+
+test('a fence never closed runs to the end of the file', () => {
+  assert.deepEqual(parseParagraphs(['```', 'a']), [[{ type: 'code', lines: [] }], [{ type: 'code', lines: ['a'] }]])
+})
+
+test('inline code with three backticks on one line is not a fence', () => {
+  assert.equal(parseParagraph('``` `x` ```')[0].type, 'text')
 })

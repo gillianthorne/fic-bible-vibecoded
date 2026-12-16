@@ -1200,6 +1200,60 @@ p.beat-summary {
   border-radius: 3px;
 }
 
+/* A task item's checkbox: shown, never ticked here. Disabled, but not
+   faded, since it shows the file rather than being unavailable. */
+.prose-task {
+  margin: 0 0.15em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--gold-deep);
+  opacity: 1;
+}
+
+/* A fenced code block, as typed: its own spacing and line breaks kept. */
+.prose-code {
+  margin: 0.5em 0;
+  padding: 8px 12px;
+  background: var(--paper-shade);
+  border-radius: 4px;
+  font-size: 0.85em;
+  line-height: 1.5;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 1.5em;
+}
+
+.prose-text .prose-code code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+/* A table, scrolling sideways in its own frame if it's too wide. */
+.prose-table-frame {
+  margin: 0.6em 0;
+  overflow-x: auto;
+}
+
+.prose-table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.prose-table th,
+.prose-table td {
+  padding: 4px 10px;
+  border: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.prose-table th {
+  background: var(--paper-shade);
+  border-bottom-color: var(--rule-strong);
+}
+
 /* A scene break, set as a row of asterisks. */
 .prose-break {
   height: auto;

@@ -3,6 +3,7 @@ import { EditButton, SaveError } from './editing.jsx'
 import { createProseEditor } from './proseEditor.js'
 import { Toolbar, mod } from './ProseEditor.jsx'
 import Markdown from './Markdown.jsx'
+import { parseParagraphs } from './markdown.js'
 import { splitParagraphs } from '../../main/prose.js'
 
 // A markdown file shown read and edited in place: a character's notes or
@@ -101,6 +102,7 @@ export default function MarkdownFileEditor({ file, save: saveFile, label, onDirt
 
   if (!editing) {
     const paragraphs = splitParagraphs(saved.current.text)
+    const blocks = parseParagraphs(paragraphs)
     return (
       <div className="notes-view" title={file.path}>
         <div className="notes-view-bar">
@@ -112,7 +114,7 @@ export default function MarkdownFileEditor({ file, save: saveFile, label, onDirt
           <div className="prose">
             {paragraphs.map((paragraph, i) => (
               <div key={i} className="prose-text">
-                <Markdown paragraph={paragraph} />
+                <Markdown blocks={blocks[i]} />
               </div>
             ))}
           </div>

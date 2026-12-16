@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useQuery } from './useQuery.js'
 import { QueryError } from './QueryError.jsx'
 import Markdown from './Markdown.jsx'
+import { parseParagraphs } from './markdown.js'
 import { number } from './labels.jsx'
 import { useSave, useSuggestions } from './editing.jsx'
 import { EditNoteForm, NoteCounts, NotePopup, openCount } from './EditNotes.jsx'
@@ -81,6 +82,7 @@ export function Body({ scene, editKinds = [], onNotesChanged }) {
     )
   }
   if (scene.paragraphs.length === 0) return <p className="muted">No paragraphs yet: the file is empty.</p>
+  const blocks = parseParagraphs(scene.paragraphs)
 
   return (
     <div className="prose-frame" ref={list}>
@@ -101,7 +103,7 @@ export function Body({ scene, editKinds = [], onNotesChanged }) {
                 <span className="prose-number">{n}</span>
               )}
               <div className="prose-text">
-                <Markdown paragraph={paragraph} />
+                <Markdown blocks={blocks[i]} />
               </div>
               {adding === n && (
                 <AddNoteHere
