@@ -224,3 +224,17 @@ test('a hidden work is not searched', () => {
   updateWork(db, hockey, { hidden: false })
   assert.equal(search(db, root, 'marie').works.length, 1)
 })
+
+test('hidden chapters and scenes are not searched', () => {
+  const ctx = setup()
+  const { db, root } = ctx
+  const { chapter, scene } = withChapter(ctx, 'A bagel.')
+  updateChapter(db, chapter, { notes: 'bagel' })
+  updateScene(db, scene, { hidden: true })
+  assert.deepEqual(names(search(db, root, 'bagel'), 'chapters'), [['Hockey AU', ['Training Camp']]])
+  updateScene(db, scene, { hidden: false })
+  updateChapter(db, chapter, { hidden: true })
+  assert.deepEqual(names(search(db, root, 'bagel'), 'chapters'), [])
+  updateChapter(db, chapter, { hidden: false })
+  assert.deepEqual(names(search(db, root, 'bagel'), 'chapters'), [['Hockey AU', ['Training Camp', 'Morning Skate']]])
+})

@@ -288,7 +288,8 @@ const SCENE_FIELDS = {
   status: ['status', (v, l) => oneOf(v, SCENE_STATUSES, l), 'Status'],
   position: ['position', positiveInt, 'Position'],
   expectedWords: ['expected_words', nullable(positiveInt), 'Expected words'],
-  notes: ['notes', optionalText, 'Notes']
+  notes: ['notes', optionalText, 'Notes'],
+  hidden: ['hidden', flag, 'Hidden']
 }
 
 const CHAPTER_FIELDS = {
@@ -297,7 +298,8 @@ const CHAPTER_FIELDS = {
   status: ['status', (v, l) => oneOf(v, CHAPTER_STATUSES, l), 'Status'],
   postedDate: ['posted_date', nullable(isoDate), 'Posted date'],
   postedUrl: ['posted_url', optionalLine, 'AO3 link'],
-  notes: ['notes', optionalText, 'Notes']
+  notes: ['notes', optionalText, 'Notes'],
+  hidden: ['hidden', flag, 'Hidden']
 }
 
 const WORK_FIELDS = {

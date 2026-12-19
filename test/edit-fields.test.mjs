@@ -30,7 +30,7 @@ test('updateScene edits title, POV, status and position; never filename', () => 
   const db = setup()
   updateScene(db, 1, { title: '  New title ', pov: ' Mara ', status: 'drafted', position: 5 })
   assert.deepEqual(row(db, 'scenes', 1), {
-    id: 1, chapter_id: 1, position: 5, title: 'New title', filename: '01-s1.md', pov: 'Mara', status: 'drafted', notes: null, expected_words: null
+    id: 1, chapter_id: 1, position: 5, title: 'New title', filename: '01-s1.md', pov: 'Mara', status: 'drafted', notes: null, expected_words: null, hidden: 0
   })
   updateScene(db, 1, { pov: '' })
   assert.equal(row(db, 'scenes', 1).pov, '')
@@ -209,4 +209,18 @@ test('handlers: field updates and suggestions without blank POVs', () => {
   assert.deepEqual(handlers['work:update'](1, { title: 'X' }), { ok: true, data: null })
   assert.match(handlers['scene:update'](1, { position: 2 }).error, /already used/)
   assert.deepEqual(handlers.suggestions().data.povs, [{ value: 'Mara', count: 2 }])
+})
+
+test('updateScene and updateChapter hide and unhide; hidden must be true or false', () => {
+  const db = setup()
+  updateScene(db, 1, { hidden: true })
+  assert.equal(row(db, 'scenes', 1).hidden, 1)
+  updateScene(db, 1, { hidden: false })
+  assert.equal(row(db, 'scenes', 1).hidden, 0)
+  updateChapter(db, 1, { hidden: true })
+  assert.equal(row(db, 'chapters', 1).hidden, 1)
+  updateChapter(db, 1, { hidden: false })
+  assert.equal(row(db, 'chapters', 1).hidden, 0)
+  assert.throws(() => updateScene(db, 1, { hidden: 1 }), /Hidden must be true or false/)
+  assert.throws(() => updateChapter(db, 1, { hidden: 'yes' }), /Hidden must be true or false/)
 })

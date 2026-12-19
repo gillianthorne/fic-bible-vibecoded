@@ -40,14 +40,14 @@ function total(items) {
 
 // Sidebar: works -> chapters -> scenes, with status, each work's
 // characters by name, and its note pages in order. Reads no files. Works and chapters with no children
-// are included, with empty arrays. Each work has hidden: true or false;
-// the sidebar lists hidden works in their own group.
+// are included, with empty arrays. Each work, chapter and scene has
+// hidden: true or false; the sidebar lists hidden ones in their own groups.
 export function navigationTree(db) {
   const rows = db
     .prepare(
       `SELECT w.id AS workId, w.title AS workTitle, w.hidden AS workHidden,
-              c.id AS chapterId, c.number, c.title AS chapterTitle, c.status AS chapterStatus,
-              s.id AS sceneId, s.position, s.title AS sceneTitle, s.status AS sceneStatus
+              c.id AS chapterId, c.number, c.title AS chapterTitle, c.status AS chapterStatus, c.hidden AS chapterHidden,
+              s.id AS sceneId, s.position, s.title AS sceneTitle, s.status AS sceneStatus, s.hidden AS sceneHidden
        FROM works w
        LEFT JOIN chapters c ON c.work_id = w.id
        LEFT JOIN scenes s ON s.chapter_id = c.id
@@ -68,12 +68,25 @@ export function navigationTree(db) {
     if (r.chapterId === null) continue
     let chapter = chapterById.get(r.chapterId)
     if (!chapter) {
-      chapter = { id: r.chapterId, number: r.number, title: r.chapterTitle, status: r.chapterStatus, scenes: [] }
+      chapter = {
+        id: r.chapterId,
+        number: r.number,
+        title: r.chapterTitle,
+        status: r.chapterStatus,
+        hidden: r.chapterHidden === 1,
+        scenes: []
+      }
       chapterById.set(r.chapterId, chapter)
       work.chapters.push(chapter)
     }
     if (r.sceneId === null) continue
-    chapter.scenes.push({ id: r.sceneId, position: r.position, title: r.sceneTitle, status: r.sceneStatus })
+    chapter.scenes.push({
+      id: r.sceneId,
+      position: r.position,
+      title: r.sceneTitle,
+      status: r.sceneStatus,
+      hidden: r.sceneHidden === 1
+    })
   }
   const characters = db
     .prepare('SELECT id, work_id AS workId, name FROM characters ORDER BY name COLLATE NOCASE, id')
@@ -102,7 +115,9 @@ export function characterProfile(db, characterId) {
   return { ...rest, work: { id: workId, title: workTitle }, fields }
 }
 
-// Chapter overview table. Returns null for an unknown chapter.
+// Chapter overview table. Hidden scenes are left out of the table, the
+// totals and the edit notes; hiddenScenes says how many there are.
+// Returns null for an unknown chapter.
 export function chapterOverview(db, libraryRoot, chapterId) {
   const chapter = db
     .prepare(
@@ -123,7 +138,7 @@ export function chapterOverview(db, libraryRoot, chapterId) {
               count(CASE WHEN b.status = 'in draft' THEN 1 END) AS inDraft,
               count(CASE WHEN b.status = 'cut' THEN 1 END) AS cut
        FROM scenes s LEFT JOIN beats b ON b.scene_id = s.id
-       WHERE s.chapter_id = ?
+       WHERE s.chapter_id = ? AND s.hidden = 0
        GROUP BY s.id
        ORDER BY s.position`
     )
@@ -146,6 +161,7 @@ export function chapterOverview(db, libraryRoot, chapterId) {
     scenes,
     ...total(scenes),
     expectedWords: expectedTotal(scenes),
+    hiddenScenes: db.prepare('SELECT count(*) FROM scenes WHERE chapter_id = ? AND hidden = 1').pluck().get(chapterId),
     editNotes: chapterEditNotes(db, chapterId)
   }
 }
@@ -153,14 +169,15 @@ export function chapterOverview(db, libraryRoot, chapterId) {
 // Every edit note in a chapter, for its overview: by kind (ignoring case,
 // so "Typo" and "typo" fall together, and notes with no kind last), then
 // by scene, then by paragraph, then in the order added. Each carries its
-// scene's id, position and title. Reads no files.
+// scene's id, position and title. Hidden scenes' notes are left out.
+// Reads no files.
 export function chapterEditNotes(db, chapterId) {
   return db
     .prepare(
       `SELECT n.id, n.paragraph, n.kind, n.note, n.status,
               s.id AS sceneId, s.position AS scenePosition, s.title AS sceneTitle
        FROM edit_notes n JOIN scenes s ON s.id = n.scene_id
-       WHERE s.chapter_id = ?
+       WHERE s.chapter_id = ? AND s.hidden = 0
        ORDER BY n.kind = '', n.kind COLLATE NOCASE, s.position, n.paragraph, n.id`
     )
     .all(chapterId)
@@ -220,7 +237,8 @@ export function editNotes(db, sceneId) {
 // the file is only ever read. The wordcount is counted from those same
 // paragraphs, as countProse does, so it matches the scene detail's.
 // previous and next are the scenes either side in the work's reading
-// order, crossing chapter ends; null at the work's first and last scene.
+// order, crossing chapter ends and skipping hidden scenes and chapters;
+// null at the work's first and last scene.
 // Returns null for an unknown scene; a file that can't be read gives
 // paragraphs: null and wordcount: null plus fileError.
 export function sceneProse(db, libraryRoot, sceneId) {
@@ -237,7 +255,7 @@ export function sceneProse(db, libraryRoot, sceneId) {
     .get(sceneId)
   if (!scene) return null
 
-  const order = workReadingOrder(db, scene.workId)
+  const order = workReadingOrder(db, scene.workId, scene.id)
   const at = order.findIndex((s) => s.id === scene.id)
   return {
     id: scene.id,
@@ -263,25 +281,27 @@ function readProse(file) {
   }
 }
 
-// Every scene in a work in reading order: by chapter number, then by
-// position within the chapter. For flipping from scene to scene across
-// chapter ends.
-function workReadingOrder(db, workId) {
+// Every shown scene in a work in reading order: by chapter number, then
+// by position within the chapter. For flipping from scene to scene across
+// chapter ends. The open scene is kept even if it's hidden, so a hidden
+// scene opened from its Hidden group still has neighbours.
+function workReadingOrder(db, workId, openSceneId) {
   return db
     .prepare(
       `SELECT s.id, s.title, s.position, c.id AS chapterId, c.number AS chapterNumber
        FROM scenes s JOIN chapters c ON c.id = s.chapter_id
-       WHERE c.work_id = ?
+       WHERE c.work_id = ? AND ((s.hidden = 0 AND c.hidden = 0) OR s.id = ?)
        ORDER BY c.number, s.position`
     )
-    .all(workId)
+    .all(workId, openSceneId)
 }
 
 // Whole-chapter prose: every scene's file, in order, each split into
 // paragraphs exactly as sceneProse does, so paragraph numbers (which
 // restart per scene) match the single-scene viewer. previous and next are
-// the work's chapters either side, by number. Returns null for an unknown
-// chapter.
+// the work's chapters either side, by number. Hidden scenes are left out,
+// so they're left out of export too, and previous and next skip hidden
+// chapters. Returns null for an unknown chapter.
 export function chapterProse(db, libraryRoot, chapterId) {
   const chapter = db
     .prepare(
@@ -293,7 +313,7 @@ export function chapterProse(db, libraryRoot, chapterId) {
   if (!chapter) return null
 
   const scenes = db
-    .prepare('SELECT id, position, title, filename FROM scenes WHERE chapter_id = ? ORDER BY position')
+    .prepare('SELECT id, position, title, filename FROM scenes WHERE chapter_id = ? AND hidden = 0 ORDER BY position')
     .all(chapterId)
     .map(({ filename, ...scene }) => ({
       ...scene,
@@ -301,8 +321,8 @@ export function chapterProse(db, libraryRoot, chapterId) {
     }))
 
   const chapters = db
-    .prepare('SELECT id, number, title FROM chapters WHERE work_id = ? ORDER BY number')
-    .all(chapter.workId)
+    .prepare('SELECT id, number, title FROM chapters WHERE work_id = ? AND (hidden = 0 OR id = ?) ORDER BY number')
+    .all(chapter.workId, chapter.id)
   const at = chapters.findIndex((c) => c.id === chapter.id)
   return {
     id: chapter.id,
@@ -317,13 +337,14 @@ export function chapterProse(db, libraryRoot, chapterId) {
 }
 
 // Work total: scene counts summed per chapter, chapter totals summed.
+// Hidden chapters and hidden scenes don't count.
 export function workWordcount(db, libraryRoot, workId) {
   const rows = db
     .prepare(
       `SELECT c.id AS chapterId, c.number, c.folder AS chapterFolder, s.filename, w.folder AS workFolder
        FROM works w
-       JOIN chapters c ON c.work_id = w.id
-       LEFT JOIN scenes s ON s.chapter_id = c.id
+       JOIN chapters c ON c.work_id = w.id AND c.hidden = 0
+       LEFT JOIN scenes s ON s.chapter_id = c.id AND s.hidden = 0
        WHERE w.id = ?
        ORDER BY c.number, s.position`
     )
@@ -347,8 +368,9 @@ export function workWordcount(db, libraryRoot, workId) {
 
 // Work overview: the work's own fields, its file-derived total, and every
 // chapter with its number, title, status, link, wordcount and expected words
-// (the sum of its scenes' that are set, or null). Returns null
-// for an unknown work.
+// (the sum of its scenes' that are set, or null). Hidden chapters and
+// scenes are left out; hiddenChapters says how many chapters are hidden.
+// Returns null for an unknown work.
 export function workOverview(db, libraryRoot, workId) {
   const work = db
     .prepare(
@@ -364,8 +386,8 @@ export function workOverview(db, libraryRoot, workId) {
     .prepare(
       `SELECT c.id, c.number, c.title, c.status, c.posted_url AS postedUrl,
               sum(s.expected_words) AS expectedWords
-       FROM chapters c LEFT JOIN scenes s ON s.chapter_id = c.id
-       WHERE c.work_id = ?
+       FROM chapters c LEFT JOIN scenes s ON s.chapter_id = c.id AND s.hidden = 0
+       WHERE c.work_id = ? AND c.hidden = 0
        GROUP BY c.id
        ORDER BY c.number`
     )
@@ -381,7 +403,8 @@ export function workOverview(db, libraryRoot, workId) {
     chapters,
     wordcount: sum('wordcount'),
     uncounted: sum('uncounted'),
-    expectedWords: expectedTotal(chapters)
+    expectedWords: expectedTotal(chapters),
+    hiddenChapters: db.prepare('SELECT count(*) FROM chapters WHERE work_id = ? AND hidden = 1').pluck().get(workId)
   }
 }
 
@@ -390,7 +413,8 @@ export function workOverview(db, libraryRoot, workId) {
 // fandoms in name order with works that have none last; within a fandom,
 // in the sidebar's order. A work's uncounted scenes are left out of the
 // totals and reported, as on its overview. Hidden works are left out
-// entirely, from the table and the total.
+// entirely, from the table and the total; hidden chapters aren't in the
+// chapter count.
 export function libraryOverview(db, libraryRoot) {
   const works = db
     .prepare(
@@ -398,7 +422,7 @@ export function libraryOverview(db, libraryRoot) {
        FROM works w
        LEFT JOIN fandoms f ON f.id = w.fandom_id
        LEFT JOIN ships s ON s.id = w.ship_id
-       LEFT JOIN chapters c ON c.work_id = w.id
+       LEFT JOIN chapters c ON c.work_id = w.id AND c.hidden = 0
        WHERE w.hidden = 0
        GROUP BY w.id
        ORDER BY f.name IS NULL, f.name COLLATE NOCASE, w.title COLLATE NOCASE, w.id`

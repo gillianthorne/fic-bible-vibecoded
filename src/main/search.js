@@ -61,7 +61,7 @@ function read(file, unreadable, what) {
 //
 // unreadable: [{ kind, name, filename, error }] for files that couldn't
 // be read, so they're reported rather than silently left out. A blank
-// query finds nothing. Hidden works are not searched.
+// query finds nothing. Hidden works, chapters and scenes are not searched.
 export function search(db, libraryRoot, query) {
   if (typeof query !== 'string') throw new Error('Search text must be text')
   const trimmed = query.trim()
@@ -158,12 +158,12 @@ export function search(db, libraryRoot, query) {
   )
   const scenes = Map.groupBy(
     db
-      .prepare('SELECT id, chapter_id AS chapterId, title, filename, pov, notes FROM scenes ORDER BY position')
+      .prepare('SELECT id, chapter_id AS chapterId, title, filename, pov, notes FROM scenes WHERE hidden = 0 ORDER BY position')
       .all(),
     (s) => s.chapterId
   )
   const chapters = db
-    .prepare('SELECT id, work_id AS workId, number, title, folder, notes FROM chapters ORDER BY number')
+    .prepare('SELECT id, work_id AS workId, number, title, folder, notes FROM chapters WHERE hidden = 0 ORDER BY number')
     .all()
   for (const c of chapters) {
     const work = workOf(c.workId)
