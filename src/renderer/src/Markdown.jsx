@@ -1,7 +1,5 @@
-import { parseParagraph } from './markdown.js'
-
 // Renders one counted paragraph's text as React elements, from the plain
-// data parseParagraph returns. Text goes in as text nodes only, so a file
+// data parseParagraph (or one entry of parseParagraphs) returns. Text goes in as text nodes only, so a file
 // can never inject markup.
 
 function Inlines({ nodes }) {
@@ -24,6 +22,19 @@ function Lines({ lines }) {
       <Inlines nodes={line} />
     </span>
   ))
+}
+
+// A list item's marker as typed, or for a task item a checkbox in place
+// of a bullet (a number is kept before it). The checkbox only shows the
+// file: it can't be ticked here, since the viewer never writes.
+function ListMarker({ item }) {
+  if (item.checked === undefined) return <span className="prose-list-marker">{item.marker}</span>
+  return (
+    <>
+      {/\d/.test(item.marker) && <span className="prose-list-marker">{item.marker}</span>}
+      <input type="checkbox" className="prose-task" checked={item.checked} disabled aria-label={item.checked ? 'Done' : 'Not done'} />
+    </>
+  )
 }
 
 function Block({ block }) {
@@ -49,10 +60,43 @@ function Block({ block }) {
         <ul className="prose-list">
           {block.items.map((item, i) => (
             <li key={i}>
-              <span className="prose-list-marker">{item.marker}</span> <Inlines nodes={item.inlines} />
+              <ListMarker item={item} /> <Inlines nodes={item.inlines} />
             </li>
           ))}
         </ul>
+      )
+    case 'table':
+      return (
+        <div className="prose-table-frame">
+          <table className="prose-table">
+            <thead>
+              <tr>
+                {block.header.map((cell, i) => (
+                  <th key={i} style={{ textAlign: block.align[i] ?? undefined }}>
+                    <Inlines nodes={cell} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, i) => (
+                    <td key={i} style={{ textAlign: block.align[i] ?? undefined }}>
+                      <Inlines nodes={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    case 'code':
+      return (
+        <pre className="prose-code">
+          <code>{block.lines.join('\n')}</code>
+        </pre>
       )
     default:
       return (
@@ -63,6 +107,6 @@ function Block({ block }) {
   }
 }
 
-export default function Markdown({ paragraph }) {
-  return parseParagraph(paragraph).map((block, i) => <Block key={i} block={block} />)
+export default function Markdown({ blocks }) {
+  return blocks.map((block, i) => <Block key={i} block={block} />)
 }

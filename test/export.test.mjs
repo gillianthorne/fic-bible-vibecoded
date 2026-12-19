@@ -52,6 +52,25 @@ test('html: quotes, lists and headings', () => {
   )
 })
 
+test('html: task items get a box character, tables keep their alignment', () => {
+  const html = chapterHtml(chapter([scene('A', ['- [ ] pack\n- [x] go', '| Name | Age |\n|:--|--:|\n| *Ryan* | 24 |'])]))
+  assert.equal(
+    html,
+    '<ul>\n  <li>☐ pack</li>\n  <li>☑ go</li>\n</ul>\n' +
+      '<table>\n<thead>\n  <tr><th align="left">Name</th><th align="right">Age</th></tr>\n</thead>\n' +
+      '<tbody>\n  <tr><td align="left"><em>Ryan</em></td><td align="right">24</td></tr>\n</tbody>\n</table>\n'
+  )
+})
+
+test('html: a code block is only its inside text, escaped, with no <code> tag, across blank lines', () => {
+  const html = chapterHtml(chapter([scene('A', ['Text.\n```\n<b>*a*</b> ~~b~~\n  c', 'd\n```', 'After.'])]))
+  assert.equal(
+    html,
+    '<p>Text.</p>\n<p>&lt;b&gt;*a*&lt;/b&gt; ~~b~~<br />\n  c</p>\n<p>d</p>\n<p>After.</p>\n'
+  )
+  assert.ok(!html.includes('<code>'))
+})
+
 test('html: raw html in a scene is escaped, never markup', () => {
   assert.equal(
     chapterHtml(chapter([scene('A', ['<script>x</script> & "q" `<b>`'])])),
