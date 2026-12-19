@@ -10,7 +10,7 @@ import { DB_NAME, seed } from '../scripts/seed/seed.mjs'
 import { openSqlite } from '../src/main/sqlite.js'
 import { countProse } from '../src/main/prose.js'
 import { migrate } from '../src/main/migrate.js'
-import { updateWork } from '../src/main/edit.js'
+import { updateChapter, updateScene, updateWork } from '../src/main/edit.js'
 import {
   chapterOverview,
   chapterProse,
@@ -366,4 +366,71 @@ test('a hidden work stays in the tree, marked, and leaves the home page and its 
     updateWork(db, lantern.id, { hidden: false })
   }
   assert.deepEqual(libraryOverview(db, root), before)
+})
+
+test('a hidden scene stays in the tree, marked, and leaves its chapter and work totals', () => {
+  const workId = db.prepare("SELECT id FROM works WHERE title = 'Salt and Static'").pluck().get()
+  const id = sceneId('Salt and Static', 1, 3)
+  const chapterId = db.prepare('SELECT chapter_id FROM scenes WHERE id = ?').pluck().get(id)
+  const before = { chapter: chapterOverview(db, root, chapterId), work: workOverview(db, root, workId), home: libraryOverview(db, root) }
+  const words = sceneDetail(db, root, id).wordcount
+  assert.ok(words > 0)
+  assert.equal(before.chapter.hiddenScenes, 0)
+  try {
+    updateScene(db, id, { hidden: true })
+    const scene = navigationTree(db)
+      .find((w) => w.id === workId)
+      .chapters.find((c) => c.id === chapterId)
+      .scenes.find((s) => s.id === id)
+    assert.equal(scene.hidden, true)
+    const chapter = chapterOverview(db, root, chapterId)
+    assert.deepEqual(chapter.scenes.map((s) => s.id), before.chapter.scenes.map((s) => s.id).filter((s) => s !== id))
+    assert.equal(chapter.wordcount, before.chapter.wordcount - words)
+    assert.equal(chapter.hiddenScenes, 1)
+    assert.ok(chapter.editNotes.every((n) => n.sceneId !== id))
+    assert.equal(workOverview(db, root, workId).wordcount, before.work.wordcount - words)
+    assert.equal(libraryOverview(db, root).wordcount, before.home.wordcount - words)
+    const prose = chapterProse(db, root, chapterId)
+    assert.ok(prose.scenes.every((s) => s.id !== id))
+    assert.equal(prose.wordcount, chapter.wordcount)
+    // Flipping through the prose skips it, but it still opens, with neighbours.
+    const prev = sceneId('Salt and Static', 1, 2)
+    assert.equal(sceneProse(db, root, prev).next.id, sceneId('Salt and Static', 1, 4))
+    const own = sceneProse(db, root, id)
+    assert.deepEqual([own.previous.id, own.next.id], [prev, sceneId('Salt and Static', 1, 4)])
+  } finally {
+    updateScene(db, id, { hidden: false })
+  }
+  assert.deepEqual(chapterOverview(db, root, chapterId), before.chapter)
+})
+
+test('a hidden chapter leaves its work overview, totals and chapter count, scenes and all', () => {
+  const lantern = db.prepare("SELECT id FROM works WHERE title = 'The Lantern Road'").pluck().get()
+  const chapterId = db.prepare('SELECT id FROM chapters WHERE work_id = ? AND number = 2').pluck().get(lantern)
+  const before = { work: workOverview(db, root, lantern), home: libraryOverview(db, root) }
+  const words = chapterOverview(db, root, chapterId).wordcount
+  assert.ok(words > 0)
+  try {
+    updateChapter(db, chapterId, { hidden: true })
+    const tree = navigationTree(db).find((w) => w.id === lantern)
+    assert.equal(tree.chapters.find((c) => c.id === chapterId).hidden, true)
+    const work = workOverview(db, root, lantern)
+    assert.deepEqual(work.chapters.map((c) => c.number), [1, 3])
+    assert.equal(work.hiddenChapters, 1)
+    assert.equal(work.wordcount, before.work.wordcount - words)
+    const home = libraryOverview(db, root).works.find((w) => w.id === lantern)
+    assert.equal(home.chapterCount, 2)
+    assert.equal(home.wordcount, before.work.wordcount - words)
+    // Chapter 1's prose leads to chapter 3, its last scene into chapter 3's first.
+    const one = db.prepare('SELECT id FROM chapters WHERE work_id = ? AND number = 1').pluck().get(lantern)
+    assert.equal(chapterProse(db, root, one).next.number, 3)
+    assert.equal(sceneProse(db, root, sceneId('The Lantern Road', 1, 4)).next.chapterNumber, 3)
+    // The hidden chapter still opens, with its neighbours.
+    const own = chapterProse(db, root, chapterId)
+    assert.deepEqual([own.previous.number, own.next.number], [1, 3])
+    assert.notEqual(chapterOverview(db, root, chapterId), null)
+  } finally {
+    updateChapter(db, chapterId, { hidden: false })
+  }
+  assert.deepEqual(workOverview(db, root, lantern), before.work)
 })

@@ -698,8 +698,25 @@ h2 {
 }
 
 .sidebar .tree-work h2:hover .tree-hide,
-.sidebar .tree-work h2:focus-within .tree-hide {
+.sidebar .tree-work h2:focus-within .tree-hide,
+.sidebar .tree-row:hover > .tree-hide,
+.sidebar .tree-row:focus-within > .tree-hide {
   opacity: 1;
+}
+
+/* On chapter and scene rows, the item takes the room left by the button,
+   and the button lines up with the title rather than stretching. */
+.sidebar .tree-row > .tree-item {
+  min-width: 0;
+}
+
+.sidebar .tree-row > .tree-hide {
+  align-self: center;
+}
+
+/* A chapter's or work's Hidden group, at the end of its list. */
+.sidebar .tree-hidden-group {
+  margin-top: 2px;
 }
 
 .sidebar .tree-hide:hover,

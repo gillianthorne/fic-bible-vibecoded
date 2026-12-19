@@ -16,10 +16,12 @@ import LibraryBar from './LibraryBar.jsx'
 // place, Enter creates it (a row plus its empty folder or file), Escape
 // cancels. They're hidden for a test library, which can't be changed.
 //
-// Each work has a Hide button, shown on hover or focus. Hidden works move
-// to a Hidden works group at the bottom, folded by default, where they open
-// as usual and have Unhide instead. Hiding changes only the database, so
-// it works on a test library too.
+// Each work, chapter and scene has a Hide button, shown on hover or focus.
+// Hidden works move to a Hidden works group at the bottom; hidden chapters
+// to a Hidden group at the end of their work's chapters, and hidden scenes
+// to one at the end of their chapter's scenes. Each group is folded by
+// default; in it they open as usual and have Unhide instead. Hiding
+// changes only the database, so it works on a test library too.
 //
 // Titles are one line, cut with an ellipsis; the full title is in the
 // row's tooltip. A collapsed row that hides the open item is marked, so the
@@ -37,6 +39,39 @@ const workHolds = (work, selection) =>
   work.characters.some((c) => isSelected(selection, 'character', c.id)) ||
   work.chapters.some((ch) => chapterHolds(ch, selection)) ||
   notesHold(work, selection)
+
+// Hide or Unhide, at the end of a row. what is 'work', 'chapter' or 'scene'.
+function HideButton({ hidden, what, name, onClick }) {
+  return (
+    <button
+      type="button"
+      className="tree-hide"
+      aria-label={`${hidden ? 'Unhide' : 'Hide'} ${name}`}
+      title={hidden ? `Show this ${what} in the list again` : `Move this ${what} to Hidden`}
+      onClick={onClick}
+    >
+      {hidden ? 'Unhide' : 'Hide'}
+    </button>
+  )
+}
+
+// A folded group of hidden chapters or scenes, at the end of their list.
+function HiddenGroup({ groupKey, count, hidesSelection, isExpanded, onToggle, children }) {
+  return (
+    <ul className="tree-hidden-group">
+      <Group
+        groupKey={groupKey}
+        label="Hidden"
+        count={count}
+        hidesSelection={hidesSelection}
+        isExpanded={isExpanded}
+        onToggle={onToggle}
+      >
+        {children}
+      </Group>
+    </ul>
+  )
+}
 
 function HiddenSelection() {
   return <span className="visually-hidden">(contains the open item)</span>
@@ -144,24 +179,45 @@ function NewItem({ what, label = 'title', create, onCreated, className }) {
   )
 }
 
-function Scene({ scene, selection, onSelect }) {
+function Scene({ scene, selection, onSelect, onSetHidden }) {
   return (
     <li title={`${scene.title} (${scene.status})`}>
-      <Item kind="scene" id={scene.id} selection={selection} onSelect={onSelect} className="tree-scene">
-        <StatusDot status={scene.status} />
-        <span className="tree-number">{scene.position}.</span>
-        <span className="tree-title">{scene.title}</span>
-      </Item>
+      <div className="tree-row">
+        <Item kind="scene" id={scene.id} selection={selection} onSelect={onSelect} className="tree-scene">
+          <StatusDot status={scene.status} />
+          <span className="tree-number">{scene.position}.</span>
+          <span className="tree-title">{scene.title}</span>
+        </Item>
+        <HideButton
+          hidden={scene.hidden}
+          what="scene"
+          name={scene.title}
+          onClick={() => onSetHidden('scene', scene.id, !scene.hidden)}
+        />
+      </div>
     </li>
   )
 }
 
-function Chapter({ chapter, workId, selection, onSelect, isExpanded, onToggle, canCreate, onCreated }) {
+function SceneList({ scenes, ...props }) {
+  return (
+    <ul className="tree-scenes">
+      {scenes.map((scene) => (
+        <Scene key={scene.id} scene={scene} {...props} />
+      ))}
+    </ul>
+  )
+}
+
+function Chapter({ chapter, workId, selection, onSelect, isExpanded, onToggle, canCreate, onCreated, onSetHidden }) {
   const key = `chapter:${chapter.id}`
   const open = isExpanded(key)
   // The chapter's own row shows its selection; this is for a hidden scene.
   const hidesSelection =
     !open && selection?.kind === 'scene' && chapter.scenes.some((s) => s.id === selection.id)
+  const shown = chapter.scenes.filter((s) => !s.hidden)
+  const hidden = chapter.scenes.filter((s) => s.hidden)
+  const sceneProps = { selection, onSelect, onSetHidden }
   return (
     <li>
       <div className={['tree-row', hidesSelection && 'hides-selection'].filter(Boolean).join(' ')} title={chapter.title}>
@@ -171,17 +227,30 @@ function Chapter({ chapter, workId, selection, onSelect, isExpanded, onToggle, c
           <span className="tree-title">{chapter.title}</span>
           {hidesSelection && <HiddenSelection />}
         </Item>
+        <HideButton
+          hidden={chapter.hidden}
+          what="chapter"
+          name={`chapter ${chapter.number}, ${chapter.title}`}
+          onClick={() => onSetHidden('chapter', chapter.id, !chapter.hidden)}
+        />
       </div>
       {open &&
-        (chapter.scenes.length === 0 ? (
-          <p className="tree-empty muted">No scenes</p>
+        (shown.length === 0 ? (
+          <p className="tree-empty muted">{hidden.length === 0 ? 'No scenes' : 'Every scene is hidden'}</p>
         ) : (
-          <ul className="tree-scenes">
-            {chapter.scenes.map((scene) => (
-              <Scene key={scene.id} scene={scene} selection={selection} onSelect={onSelect} />
-            ))}
-          </ul>
+          <SceneList scenes={shown} {...sceneProps} />
         ))}
+      {open && hidden.length > 0 && (
+        <HiddenGroup
+          groupKey={`hidden-scenes:${chapter.id}`}
+          count={hidden.length}
+          hidesSelection={hidden.some((s) => isSelected(selection, 'scene', s.id))}
+          isExpanded={isExpanded}
+          onToggle={onToggle}
+        >
+          <SceneList scenes={hidden} {...sceneProps} />
+        </HiddenGroup>
+      )}
       {open && canCreate && (
         <NewItem
           what="scene"
@@ -306,6 +375,9 @@ const notesHold = (work, selection) =>
 // while its overview is open folds or unfolds it.
 function Work({ work, selection, onSelect, isExpanded, onToggle, canCreate, onCreated, onSetHidden }) {
   const key = `work:${work.id}`
+  const shownChapters = work.chapters.filter((ch) => !ch.hidden)
+  const hiddenChapters = work.chapters.filter((ch) => ch.hidden)
+  const chapterProps = { workId: work.id, selection, onSelect, isExpanded, onToggle, canCreate, onCreated, onSetHidden }
   const open = isExpanded(key)
   const selected = isSelected(selection, 'work', work.id)
   const holdsCharacter = work.characters.some((c) => isSelected(selection, 'character', c.id))
@@ -334,15 +406,12 @@ function Work({ work, selection, onSelect, isExpanded, onToggle, canCreate, onCr
           <span className="tree-title">{work.title}</span>
           {hidesSelection && <HiddenSelection />}
         </button>
-        <button
-          type="button"
-          className="tree-hide"
-          aria-label={`${work.hidden ? 'Unhide' : 'Hide'} ${work.title}`}
-          title={work.hidden ? 'Show this work in the list again' : 'Move this work to Hidden works'}
-          onClick={() => onSetHidden(work.id, !work.hidden)}
-        >
-          {work.hidden ? 'Unhide' : 'Hide'}
-        </button>
+        <HideButton
+          hidden={work.hidden}
+          what="work"
+          name={work.title}
+          onClick={() => onSetHidden('work', work.id, !work.hidden)}
+        />
       </h2>
       {open && (
         <ul className="tree-groups">
@@ -367,29 +436,15 @@ function Work({ work, selection, onSelect, isExpanded, onToggle, canCreate, onCr
           <Group
             groupKey={`chapters:${work.id}`}
             label="Chapters"
-            count={work.chapters.length}
+            count={shownChapters.length}
             hidesSelection={holdsChapter}
             isExpanded={isExpanded}
             onToggle={onToggle}
           >
-            {work.chapters.length === 0 ? (
-              <p className="tree-empty muted">No chapters</p>
+            {shownChapters.length === 0 ? (
+              <p className="tree-empty muted">{hiddenChapters.length === 0 ? 'No chapters' : 'Every chapter is hidden'}</p>
             ) : (
-              <ul className="tree-chapters">
-                {work.chapters.map((chapter) => (
-                  <Chapter
-                    key={chapter.id}
-                    chapter={chapter}
-                    workId={work.id}
-                    selection={selection}
-                    onSelect={onSelect}
-                    isExpanded={isExpanded}
-                    onToggle={onToggle}
-                    canCreate={canCreate}
-                    onCreated={onCreated}
-                  />
-                ))}
-              </ul>
+              <ChapterList chapters={shownChapters} {...chapterProps} />
             )}
             {canCreate && (
               <NewItem
@@ -399,10 +454,31 @@ function Work({ work, selection, onSelect, isExpanded, onToggle, canCreate, onCr
                 onCreated={(id) => onCreated({ kind: 'chapter', id }, [`work:${work.id}`, `chapters:${work.id}`])}
               />
             )}
+            {hiddenChapters.length > 0 && (
+              <HiddenGroup
+                groupKey={`hidden-chapters:${work.id}`}
+                count={hiddenChapters.length}
+                hidesSelection={hiddenChapters.some((ch) => chapterHolds(ch, selection))}
+                isExpanded={isExpanded}
+                onToggle={onToggle}
+              >
+                <ChapterList chapters={hiddenChapters} {...chapterProps} />
+              </HiddenGroup>
+            )}
           </Group>
         </ul>
       )}
     </li>
+  )
+}
+
+function ChapterList({ chapters, ...props }) {
+  return (
+    <ul className="tree-chapters">
+      {chapters.map((chapter) => (
+        <Chapter key={chapter.id} chapter={chapter} {...props} />
+      ))}
+    </ul>
   )
 }
 
@@ -446,17 +522,23 @@ function HiddenWorks({ works, selection, isExpanded, onToggle, ...props }) {
 // refreshKey changes after an import, so the tree is read again.
 // onCreated(selection, expandKeys) runs after something is created: App
 // reads the library again, unfolds expandKeys and opens the new item.
-// onChanged runs after hiding or unhiding a work, so every screen reads
-// the library again.
+// onChanged runs after hiding or unhiding a work, chapter or scene, so
+// every screen reads the library again.
 export default function Sidebar({ selection, onSelect, isExpanded, onToggle, refreshKey, onImported, onCreated, onChanged, onCollapse }) {
   const tree = useQuery(() => window.ficBible.navigationTree(), `tree:${refreshKey}`)
   const info = useQuery(() => window.ficBible.libraryInfo(), 'library-info', refreshKey)
   const canCreate = info.ok === true && info.data.canChange
   const [hideError, setHideError] = useState(null)
 
-  async function setHidden(workId, hidden) {
+  const updaters = {
+    work: window.ficBible.updateWork,
+    chapter: window.ficBible.updateChapter,
+    scene: window.ficBible.updateScene
+  }
+
+  async function setHidden(kind, id, hidden) {
     setHideError(null)
-    const result = await window.ficBible.updateWork(workId, { hidden })
+    const result = await updaters[kind](id, { hidden })
     if (result.ok) onChanged()
     else setHideError(result.error)
   }

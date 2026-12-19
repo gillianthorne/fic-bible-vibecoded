@@ -47,6 +47,8 @@ Each work also has a third group, Notes (v2), holding the work's Lines (the line
 
 A work can be hidden (v2), for test works or ones set aside without deleting them. Each work's row has a Hide button, shown on hover or focus. A hidden work leaves the list of works, the home page (its table and its total wordcount) and search, and is listed instead in a Hidden works group at the bottom of the sidebar, folded by default. There it expands and opens as any work does, and has Unhide in place of Hide. Hiding changes only the database: the work's folder and files are untouched, and nothing is deleted.
 
+Chapters and scenes can be hidden the same way (v2), for ones cut or set aside: each row has a Hide button, shown on hover or focus. A hidden chapter or scene leaves the chapter and work overviews, every wordcount and expected-words total (the chapter's, the work's, the home page's) and the home page's chapter count, the whole-chapter prose page and export, flipping from scene to scene or chapter to chapter, and search. Hiding a chapter hides every scene in it. The chapter overview says how many of its scenes are hidden, and the work overview how many of its chapters are. Hidden chapters are listed instead in a Hidden group at the end of their work's chapters, and hidden scenes in one at the end of their chapter's scenes, each folded by default. There they open as usual, and have Unhide in place of Hide. Their numbers and positions are kept, so an unhidden one goes back where it was. As with works, hiding changes only the database: no folder or file is moved, changed or deleted.
+
 ### 2. Scene detail (main pane)
 
 The primary working view. Shows the scene's own fields — title, POV, status, position, wordcount, expected words (v2) — and its beats beneath them, in order.
@@ -231,6 +233,7 @@ Four tables in a straight chain: a work has chapters, a chapter has scenes, a sc
 | chapters | posted_date | Null until posted |
 | chapters | posted_url | AO3 link, null until posted |
 | chapters | notes | Free text |
+| chapters | hidden | 0 or 1, default 0; a hidden chapter is listed only under its work's Hidden group, and its scenes count nowhere (v2) |
 | scenes | chapter_id | FK to chapters |
 | scenes | position | Ordered within the chapter, not globally |
 | scenes | title | |
@@ -239,6 +242,7 @@ Four tables in a straight chain: a work has chapters, a chapter has scenes, a sc
 | scenes | status | Fixed vocabulary — see below |
 | scenes | notes | Free text: e.g. where a scene's workskin CSS, HTML or images live |
 | scenes | expected_words | Whole number, 1 or more; null until set. The author's target, typed in, not counted (v2) |
+| scenes | hidden | 0 or 1, default 0; a hidden scene is listed only under its chapter's Hidden group (v2) |
 | beats | scene_id | FK to scenes |
 | beats | position | Ordered within the scene |
 | beats | kind | Free text, suggestion-sourced |

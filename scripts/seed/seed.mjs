@@ -195,10 +195,34 @@ function generate(db, root, created) {
   return summary
 }
 
+// Hides one scene and one chapter, so a seeded dev library shows the
+// sidebar's Hidden groups: its database opens read-only, so they can't be
+// hidden from the app. Only the CLI does this; tests seed without it, so
+// their counts take in every seeded scene.
+const HIDDEN = { scene: ['Salt and Static', 1, 4], chapter: ['Salt and Static', 5] }
+
+function hideSome(rootArg) {
+  const db = openSqlite(testDatabasePath(rootArg))
+  try {
+    const [work, chapter, position] = HIDDEN.scene
+    db.prepare(
+      `UPDATE scenes SET hidden = 1 WHERE position = ? AND chapter_id =
+         (SELECT c.id FROM chapters c JOIN works w ON w.id = c.work_id WHERE w.title = ? AND c.number = ?)`
+    ).run(position, work, chapter)
+    db.prepare(
+      'UPDATE chapters SET hidden = 1 WHERE number = ? AND work_id = (SELECT id FROM works WHERE title = ?)'
+    ).run(HIDDEN.chapter[1], HIDDEN.chapter[0])
+  } finally {
+    db.close()
+  }
+}
+
 // CLI
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     const summary = seed(process.argv[2])
+    hideSome(process.argv[2])
+    summary.edgeCases.hidden = { scene: HIDDEN.scene.join(' / '), chapter: HIDDEN.chapter.join(' / ') }
     console.log(`Seeded ${path.resolve(process.argv[2])}`)
     console.log(JSON.stringify(summary, null, 2))
   } catch (e) {
