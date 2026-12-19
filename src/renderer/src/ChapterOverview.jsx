@@ -164,7 +164,7 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
   if (result.ok === false) return <QueryError what="this chapter" error={result.error} />
   if (result.data === null) return <p className="muted">Chapter not found.</p>
 
-  const { chapter, scenes, wordcount, uncounted, expectedWords } = result.data
+  const { chapter, scenes, wordcount, uncounted, expectedWords, hiddenScenes } = result.data
   return (
     <article className="chapter-overview">
       <ChapterHeader
@@ -246,6 +246,12 @@ export default function ChapterOverview({ chapterId, refreshKey, onChanged, onOp
                     <span className="file-error">
                       {' '}
                       ({uncounted} {uncounted === 1 ? 'scene' : 'scenes'} not counted)
+                    </span>
+                  )}
+                  {hiddenScenes > 0 && (
+                    <span className="muted">
+                      {' '}
+                      ({hiddenScenes} hidden {hiddenScenes === 1 ? 'scene' : 'scenes'} not counted)
                     </span>
                   )}
                 </th>
