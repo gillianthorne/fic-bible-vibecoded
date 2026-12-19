@@ -42,9 +42,8 @@ const sameScreen = (a, b) => a.kind === b.kind && a.id === b.id && a.view === b.
 //
 // expanded holds only the sidebar rows the user has toggled, keyed
 // 'work:<id>', 'characters:<workId>', 'notes:<workId>',
-// 'chapters:<workId>' or 'chapter:<id>'. Anything not in it uses the
-// default: works and their Chapters group open; the Characters and Notes
-// groups and each chapter closed. It lives here rather than in the sidebar so
+// 'chapters:<workId>' or 'chapter:<id>'. Anything not in it is closed, so
+// the app starts with every row folded. It lives here rather than in the sidebar so
 // it lasts as long as the app is open, and no longer.
 export default function App() {
   const [nav, setNav] = useState({ selection: HOME, history: [] })
@@ -114,9 +113,8 @@ export default function App() {
     else navigate(next)
   }
 
-  const openByDefault = (key) => key.startsWith('work:') || key.startsWith('chapters:')
-  const isExpanded = (key) => expanded[key] ?? openByDefault(key)
-  const toggle = (key) => setExpanded((prev) => ({ ...prev, [key]: !(prev[key] ?? openByDefault(key)) }))
+  const isExpanded = (key) => expanded[key] ?? false
+  const toggle = (key) => setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))
 
   // After the sidebar creates something: read the library again, unfold
   // the rows above it so it shows, and open it.
