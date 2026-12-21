@@ -36,9 +36,9 @@
   --danger: #a3372b;
   --focus: var(--gold);
 
-  /* Scrollbars: gold, deeper under the pointer. */
-  --scrollbar: var(--gold);
-  --scrollbar-hover: var(--gold-deep);
+  /* Scrollbars: one brown that shows on both the desk and paper. */
+  --scrollbar: #9a7f60;
+  --scrollbar-hover: #b08a55;
 
   /* Status hues: warm, but each still distinct. */
   --amber: #d4932a;
