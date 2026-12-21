@@ -36,9 +36,10 @@
   --danger: #a3372b;
   --focus: var(--gold);
 
-  /* Scrollbars: one brown that shows on both the desk and paper. */
+  /* Scrollbars: one brown that shows on both the desk and paper, gold
+     under the pointer. */
   --scrollbar: #9a7f60;
-  --scrollbar-hover: #b08a55;
+  --scrollbar-hover: var(--gold);
 
   /* Status hues: warm, but each still distinct. */
   --amber: #d4932a;
@@ -75,8 +76,8 @@
    Don't set scrollbar-width or scrollbar-color anywhere: either one makes
    Chromium ignore these rules. */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track,
@@ -85,7 +86,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--scrollbar);
 }
 
