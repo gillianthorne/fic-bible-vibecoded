@@ -41,7 +41,7 @@ const sameScreen = (a, b) => a.kind === b.kind && a.id === b.id && a.view === b.
 // Like expanded, it lasts as long as the app is open, and no longer.
 //
 // expanded holds only the sidebar rows the user has toggled, keyed
-// 'work:<id>', 'characters:<workId>', 'notes:<workId>',
+// 'fandom:<name>' ('fandom:' for no fandom), 'work:<id>', 'characters:<workId>', 'notes:<workId>',
 // 'chapters:<workId>' or 'chapter:<id>'. Anything not in it is closed, so
 // the app starts with every row folded. It lives here rather than in the sidebar so
 // it lasts as long as the app is open, and no longer.
