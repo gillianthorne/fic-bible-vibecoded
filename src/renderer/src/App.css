@@ -75,8 +75,8 @@
    Don't set scrollbar-width or scrollbar-color anywhere: either one makes
    Chromium ignore these rules. */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track,
@@ -85,7 +85,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--scrollbar);
 }
 
