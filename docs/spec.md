@@ -41,7 +41,7 @@ Above the main pane, a Back button returns to the previous screen, and a breadcr
 
 ### 1. Navigation tree (sidebar, always visible)
 
-Works, each expanding to two groups, Characters (v2) and Chapters. Characters lists the work's characters by name; Chapters expands to chapters, expanding to scenes. Click a work to open the work overview; click a character to open their profile; click a scene to open it in the main pane; click a chapter to open the chapter overview. Shows scene status at a glance. New works, characters, chapters and scenes are created here. Each chapter and scene is added at the end: the next chapter number, or the next scene position in its chapter. Home, above the works, opens the home page.
+Works, each expanding to two groups, Characters (v2) and Chapters. Characters lists the work's characters by name; Chapters expands to chapters, expanding to scenes. Click a work to open the work overview; click a character to open their profile; click a scene to open it in the main pane; click a chapter to open the chapter overview. Shows scene status at a glance. New works, characters, chapters and scenes are created here. Each chapter and scene is added at the end: the next chapter number, or the next scene position in its chapter. Home, above the works, opens the home page. Works are grouped into a folder per fandom, as on the home page: fandoms in name order, works with none last in a No fandom folder, each folded by default.
 
 Each work also has a third group, Notes (v2), holding the work's Lines (the line dictionary), its Timeline, and its note pages by name. New note pages are created here, at the end of the list.
 

@@ -36,6 +36,11 @@
   --danger: #a3372b;
   --focus: var(--gold);
 
+  /* Scrollbars: one brown that shows on both the desk and paper, gold
+     under the pointer. */
+  --scrollbar: #9a7f60;
+  --scrollbar-hover: var(--gold);
+
   /* Status hues: warm, but each still distinct. */
   --amber: #d4932a;
   --amber-ink: #8a5a0c;
@@ -65,6 +70,29 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Every scrollbar: a thin bar with rounded ends, no track or arrows.
+   Don't set scrollbar-width or scrollbar-color anywhere: either one makes
+   Chromium ignore these rules. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--scrollbar);
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-hover);
 }
 
 html,
@@ -743,6 +771,31 @@ h2 {
 .sidebar .tree-hidden-works > h2 button {
   letter-spacing: inherit;
   color: inherit;
+}
+
+/* A fandom's folder: a small label like Hidden works, its works set in
+   under it. */
+.sidebar .tree-fandom + .tree-fandom {
+  margin-top: 10px;
+}
+
+.sidebar .tree-fandom > h2 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--desk-muted);
+}
+
+.sidebar .tree-fandom > h2 button {
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+.sidebar .tree-fandom > .tree {
+  padding-left: 8px;
+  margin-bottom: 6px;
 }
 
 /* Chapter overview */

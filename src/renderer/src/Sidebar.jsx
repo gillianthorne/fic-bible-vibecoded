@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from './useQuery.js'
 import { QueryError } from './QueryError.jsx'
 import LibraryBar from './LibraryBar.jsx'
 
-// The navigation tree: works, each holding three groups, Characters,
+// The navigation tree: works in a folder per fandom (works with none in
+// the last, No fandom), each work holding three groups, Characters,
 // Notes and Chapters; chapters expand to scenes. Clicking a work opens its overview,
 // a character their profile, a chapter its overview, and a scene its
 // detail. Home, above the tree, opens the home page.
@@ -492,6 +493,56 @@ function WorkList({ works, ...props }) {
   )
 }
 
+// The expanded key of a fandom's folder; works with no fandom use 'fandom:'.
+// A fandom's name is never empty, so the two can't clash.
+const fandomKey = (fandom) => `fandom:${fandom ?? ''}`
+
+// Works arrive grouped by fandom already (main process order), so this
+// only splits the list where the fandom changes.
+function groupByFandom(works) {
+  const groups = []
+  for (const work of works) {
+    const last = groups[groups.length - 1]
+    if (last && last.fandom === work.fandom) last.works.push(work)
+    else groups.push({ fandom: work.fandom, works: [work] })
+  }
+  return groups
+}
+
+// One fandom's works, folded by default. Folded, it's marked if the open
+// item is inside it.
+function Fandom({ fandom, works, selection, isExpanded, onToggle, ...props }) {
+  const key = fandomKey(fandom)
+  const name = fandom ?? 'No fandom'
+  const open = isExpanded(key)
+  const hidesSelection = !open && works.some((w) => workHolds(w, selection))
+  return (
+    <section className="tree-fandom" aria-label={name}>
+      <h2>
+        <button
+          type="button"
+          className={['tree-work-title', hidesSelection && 'hides-selection'].filter(Boolean).join(' ')}
+          aria-expanded={open}
+          title={name}
+          onClick={() => onToggle(key)}
+        >
+          <span className="tree-toggle-mark" aria-hidden="true">
+            {open ? '▾' : '▸'}
+          </span>
+          <span className="tree-title">{name}</span>
+          <span className="tree-count">{works.length}</span>
+          {hidesSelection && <HiddenSelection />}
+        </button>
+      </h2>
+      {open && <WorkList works={works} selection={selection} isExpanded={isExpanded} onToggle={onToggle} {...props} />}
+    </section>
+  )
+}
+
+function FandomList({ works, ...props }) {
+  return groupByFandom(works).map((group) => <Fandom key={fandomKey(group.fandom)} {...group} {...props} />)
+}
+
 // Folded by default. Folded, it's marked if the open item is inside it.
 function HiddenWorks({ works, selection, isExpanded, onToggle, ...props }) {
   const key = 'hidden-works'
@@ -545,6 +596,20 @@ export default function Sidebar({ selection, onSelect, isExpanded, onToggle, ref
 
   const shown = tree.ok ? tree.data.filter((w) => !w.hidden) : []
   const hidden = tree.ok ? tree.data.filter((w) => w.hidden) : []
+
+  // When the open item changes to something in a work, that work's fandom
+  // unfolds, so it shows: from the home page, search, Back, or a new work
+  // (which may only be in the tree once it's read again). Once per open
+  // item, so folding the fandom afterwards sticks.
+  const unfoldedFor = useRef(null)
+  useEffect(() => {
+    if (unfoldedFor.current === selection) return
+    const work = shown.find((w) => workHolds(w, selection))
+    if (!work) return
+    unfoldedFor.current = selection
+    const key = fandomKey(work.fandom)
+    if (!isExpanded(key)) onToggle(key)
+  })
   const listProps = { selection, onSelect, isExpanded, onToggle, canCreate, onCreated, onSetHidden: setHidden }
 
   return (
@@ -565,7 +630,7 @@ export default function Sidebar({ selection, onSelect, isExpanded, onToggle, ref
       )}
       {tree.ok && tree.data.length === 0 && <p className="muted">No works yet.</p>}
       {tree.ok && tree.data.length > 0 && shown.length === 0 && <p className="muted">Every work is hidden.</p>}
-      {shown.length > 0 && <WorkList works={shown} {...listProps} />}
+      {shown.length > 0 && <FandomList works={shown} {...listProps} />}
       {tree.ok && canCreate && (
         <NewItem
           what="work"

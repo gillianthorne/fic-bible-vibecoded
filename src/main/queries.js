@@ -42,16 +42,19 @@ function total(items) {
 // characters by name, and its note pages in order. Reads no files. Works and chapters with no children
 // are included, with empty arrays. Each work, chapter and scene has
 // hidden: true or false; the sidebar lists hidden ones in their own groups.
+// Each work has its fandom's name, or null. Works come grouped by fandom,
+// as on the home page: fandoms in name order, works with none last.
 export function navigationTree(db) {
   const rows = db
     .prepare(
-      `SELECT w.id AS workId, w.title AS workTitle, w.hidden AS workHidden,
+      `SELECT w.id AS workId, w.title AS workTitle, w.hidden AS workHidden, f.name AS fandom,
               c.id AS chapterId, c.number, c.title AS chapterTitle, c.status AS chapterStatus, c.hidden AS chapterHidden,
               s.id AS sceneId, s.position, s.title AS sceneTitle, s.status AS sceneStatus, s.hidden AS sceneHidden
        FROM works w
+       LEFT JOIN fandoms f ON f.id = w.fandom_id
        LEFT JOIN chapters c ON c.work_id = w.id
        LEFT JOIN scenes s ON s.chapter_id = c.id
-       ORDER BY w.title COLLATE NOCASE, w.id, c.number, s.position`
+       ORDER BY f.name IS NULL, f.name COLLATE NOCASE, w.title COLLATE NOCASE, w.id, c.number, s.position`
     )
     .all()
 
@@ -61,7 +64,15 @@ export function navigationTree(db) {
   for (const r of rows) {
     let work = workById.get(r.workId)
     if (!work) {
-      work = { id: r.workId, title: r.workTitle, hidden: r.workHidden === 1, characters: [], notePages: [], chapters: [] }
+      work = {
+        id: r.workId,
+        title: r.workTitle,
+        hidden: r.workHidden === 1,
+        fandom: r.fandom,
+        characters: [],
+        notePages: [],
+        chapters: []
+      }
       workById.set(r.workId, work)
       works.push(work)
     }

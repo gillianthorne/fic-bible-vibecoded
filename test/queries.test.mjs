@@ -208,6 +208,10 @@ test('library overview groups works by fandom, with no fandom last, and names th
         ['Salt and Static', null, null]
       ]
     )
+    assert.deepEqual(
+      navigationTree(db).map((w) => [w.title, w.fandom]),
+      works.map((w) => [w.title, w.fandom])
+    )
     assert.equal(workOverview(db, root, ids['Untitled Orchard Idea']).work.ship, 'A/B')
     const { fandoms, ships } = suggestions(db)
     assert.deepEqual(fandoms, ['Alpha Fandom'])
