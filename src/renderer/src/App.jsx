@@ -14,6 +14,7 @@ import SearchResults from './SearchResults.jsx'
 import LineDictionary from './LineDictionary.jsx'
 import Timeline from './Timeline.jsx'
 import NotePage from './NotePage.jsx'
+import DatabaseNotices from './DatabaseNotices.jsx'
 import SidebarHandle, { SidebarRail, useSidebarCollapsed, useSidebarWidth } from './SidebarHandle.jsx'
 
 // Each screen sits on a sheet of paper; the kind sets how wide it may grow.
@@ -207,6 +208,7 @@ export default function App() {
         </>
       )}
       <main className="main-pane" ref={mainPane}>
+        <DatabaseNotices refreshKey={libraryVersion} />
         <NavBar
           selection={selection}
           canGoBack={history.length > 0}

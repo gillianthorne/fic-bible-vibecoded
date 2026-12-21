@@ -3,9 +3,9 @@
 //
 //   npm run migrate -- <path-to-database>
 //
-// The path is required rather than guessed: the app's database lives in
-// Electron's per-user data folder, which only Electron should resolve. The
-// app's status screen shows the path. Run through run-as-node.mjs (the npm
+// The path is required rather than guessed: the app's database is
+// fic-bible.sqlite in the library folder (before v2, in Electron's
+// per-user data folder). The app's status screen shows the path. Run through run-as-node.mjs (the npm
 // script does this), since the SQLite module is built against Electron.
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

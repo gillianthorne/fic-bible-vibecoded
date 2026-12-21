@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { CHAPTERS, CHARACTERS, NOTES, chapterDir, chaptersDir, charactersDir, notesDir } from './paths.js'
+import { DB_NAME } from './db-location.js'
 
 // Importing a library folder into the database. No Electron imports, so
 // this runs under plain `node --test`.
@@ -34,6 +35,13 @@ const SCENE_NAME = /^(\d+)-(.+)\.md$/
 // ignored silently. Reporting them would bury the skips that matter.
 const isHidden = (name) => name.startsWith('.')
 
+// The database (v2) sits in the library root, with the journal SQLite keeps
+// beside it during a write and the temporary file a copy is made in. They
+// are the app's own files, not stray ones, so they aren't reported either.
+// Conflict copies a sync tool sets aside are still reported, as well as
+// warned about.
+const isDatabaseFile = (name) => name.startsWith(DB_NAME)
+
 function sortedEntries(dir) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
@@ -59,6 +67,7 @@ export function scanLibrary(libraryRoot) {
   const works = []
 
   for (const entry of sortedEntries(libraryRoot)) {
+    if (isDatabaseFile(entry.name)) continue
     if (entry.isSymbolicLink()) skip([entry.name], 'symbolic link')
     else if (!entry.isDirectory()) skip([entry.name], 'file at the top of the library, not in a work folder')
     else

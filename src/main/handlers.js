@@ -72,6 +72,8 @@ import {
 // library, whose database is read-only):
 //   current()                    -> { libraryRoot, source }
 //   chooseFolder()               -> Promise<absolute path | null if cancelled>
+//   openAt(root)                 -> that folder's database (spec,
+//                                   Database location), opened and migrated
 //   confirmMissing(works, root)  -> Promise<'keep' | 'clear' | 'cancel'>
 //   save(root)                   -> the saved path
 
@@ -113,8 +115,27 @@ function requireId(value, name) {
 // `importer` is the open dialog for chapter imports, injected the same
 // way: { chooseFile() -> Promise<absolute path | null if cancelled> }.
 // null means chapters can't be imported.
-export function createHandlers(open, library = null, links = null, exporter = null, importer = null) {
+//
+// `sync` is what the app knows about the synced database, injected the
+// same way: { copyNotice() -> { from, to } | null, dismissCopyNotice(),
+// conflictCopies() -> [file name] }. null (a test library) means there is
+// nothing to report.
+export function createHandlers(open, library = null, links = null, exporter = null, importer = null, sync = null) {
   return {
+    // What the warning above every screen shows: the pre-v2 database
+    // copied into the library folder this session, and any conflict copies
+    // a sync tool has set aside beside the database.
+    'database:notices': () =>
+      respond(() =>
+        sync ? { copied: sync.copyNotice(), conflicts: sync.conflictCopies() } : { copied: null, conflicts: [] }
+      ),
+
+    'database:dismissCopy': () =>
+      respond(() => {
+        sync?.dismissCopyNotice()
+        return null
+      }),
+
     // A markdown file the author picks, split at ~*~ lines into new scene
     // files in an empty chapter. data is the number of scenes created, or
     // null if they cancelled. The picked file is only read
@@ -161,8 +182,10 @@ export function createHandlers(open, library = null, links = null, exporter = nu
           : { libraryRoot: open().libraryRoot, source: 'test library', canChange: false }
       ),
 
-    // Pick a folder, decide about works that aren't in it, save it to
-    // config, then import it. data is null if the author cancelled at
+    // Pick a folder, open its database (the one already there, the pre-v2
+    // one copied in, or a new empty one), decide about works in that
+    // database that aren't in the folder, save the folder to config, then
+    // import it. data is null if the author cancelled at
     // either step, in which case nothing has changed. Clearing and
     // importing are one transaction.
     'library:choose': () =>
@@ -170,7 +193,7 @@ export function createHandlers(open, library = null, links = null, exporter = nu
         const lib = requireLibrary(library)
         const root = await lib.chooseFolder()
         if (!root) return null
-        const { db } = open()
+        const db = lib.openAt(root)
         const missing = worksMissingFrom(db, root)
         const decision = missing.length > 0 ? await lib.confirmMissing(missing, root) : 'keep'
         if (decision === 'cancel') return null

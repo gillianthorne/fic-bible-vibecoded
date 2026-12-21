@@ -1094,6 +1094,47 @@ p.beat-summary {
 
 /* Errors */
 
+/* The synced database: conflict copies, and the one-time copy notice */
+
+.database-notices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.database-conflicts {
+  padding: 8px 12px;
+  border: 1px solid var(--red-line);
+  border-radius: 4px;
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+
+.database-conflicts ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.database-conflicts p {
+  margin: 4px 0 0;
+}
+
+.database-copied {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--paper-shade);
+  border-radius: 4px;
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+
+.database-notices code {
+  overflow-wrap: anywhere;
+}
+
 .file-error {
   color: var(--red-ink);
   font-weight: normal;

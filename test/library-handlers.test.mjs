@@ -28,6 +28,7 @@ function setup({ current, pick, answer = 'keep' }) {
   const fake = {
     current: () => ({ libraryRoot: state.libraryRoot, source: 'config.json' }),
     chooseFolder: async () => pick,
+    openAt: () => db,
     confirmMissing: async (works, root) => {
       state.asked.push({ works: works.map((w) => w.title), root })
       return answer

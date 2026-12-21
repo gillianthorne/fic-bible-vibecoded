@@ -1,6 +1,15 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import path from 'node:path'
-import { closeDatabase, databasePath, openDatabase, schemaVersion, sqliteVersion } from './db.js'
+import {
+  closeDatabase,
+  databaseCopyNotice,
+  databasePath,
+  dismissCopyNotice,
+  openDatabase,
+  schemaVersion,
+  sqliteVersion
+} from './db.js'
+import { findConflictCopies } from './db-location.js'
 import { resolveLibraryRoot, saveLibraryRoot } from './config.js'
 import { readTestScene } from './scene.js'
 import { createHandlers } from './handlers.js'
@@ -19,11 +28,14 @@ function attempt(fn) {
 
 function collectStatus() {
   return {
-    database: attempt(() => ({
-      path: databasePath(),
-      sqliteVersion: sqliteVersion(),
-      schemaVersion: schemaVersion()
-    })),
+    database: attempt(() => {
+      const { libraryRoot } = resolveLibraryRoot()
+      return {
+        sqliteVersion: sqliteVersion(libraryRoot),
+        schemaVersion: schemaVersion(libraryRoot),
+        path: databasePath()
+      }
+    }),
     library: attempt(() => resolveLibraryRoot()),
     scene: attempt(() => readTestScene(resolveLibraryRoot().libraryRoot))
   }
@@ -98,7 +110,8 @@ function openTestLibrary() {
 // that was broken at startup is retried, and its error shown.
 function openLibrary() {
   if (testLibraryEnv) return openTestLibrary()
-  return { db: openDatabase(), libraryRoot: resolveLibraryRoot().libraryRoot }
+  const { libraryRoot } = resolveLibraryRoot()
+  return { db: openDatabase(libraryRoot), libraryRoot }
 }
 
 // What changing the library needs from Electron: native dialogs and the
@@ -116,6 +129,7 @@ const library = testLibraryEnv
         })
         return result.canceled ? null : result.filePaths[0] ?? null
       },
+      openAt: (root) => openDatabase(root),
       confirmMissing: async (works, root) => {
         const listed = works.slice(0, MAX_LISTED).map((w) => `  • ${w.title}`)
         if (works.length > MAX_LISTED) listed.push(`  …and ${works.length - MAX_LISTED} more`)
@@ -177,7 +191,17 @@ const importer = testLibraryEnv
       }
     }
 
-for (const [channel, handler] of Object.entries(createHandlers(openLibrary, library, links, exporter, importer))) {
+// The synced database: the notice that the pre-v2 database was copied in,
+// and conflict copies beside it. Nothing to report for a test library.
+const sync = testLibraryEnv
+  ? null
+  : {
+      copyNotice: () => databaseCopyNotice(),
+      dismissCopyNotice: () => dismissCopyNotice(),
+      conflictCopies: () => findConflictCopies(resolveLibraryRoot().libraryRoot)
+    }
+
+for (const [channel, handler] of Object.entries(createHandlers(openLibrary, library, links, exporter, importer, sync))) {
   ipcMain.handle(channel, (_event, ...args) => handler(...args))
 }
 
@@ -191,7 +215,7 @@ app.whenReady().then(() => {
   // Open and migrate the database at start. A failure isn't fatal here:
   // openDatabase() is retried by the status check, which shows the error.
   try {
-    openDatabase()
+    if (!testLibraryEnv) openDatabase(resolveLibraryRoot().libraryRoot)
   } catch (e) {
     console.error(`Database not ready: ${e.message}`)
   }
